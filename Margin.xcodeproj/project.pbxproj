@@ -35,6 +35,7 @@
 		C55597597EA2192166270170 /* Hotkeys.swift in Sources */ = {isa = PBXBuildFile; fileRef = 93128B5D7439C6406C0446B1 /* Hotkeys.swift */; };
 		D9304436DFCD89B40A2AA572 /* Accessibility.swift in Sources */ = {isa = PBXBuildFile; fileRef = 31D89C478B7C7797AAC0C7F7 /* Accessibility.swift */; };
 		D9E30CCFAA0852B2CD7EC50C /* KeyboardShortcuts in Frameworks */ = {isa = PBXBuildFile; productRef = D6CAB14C53E52A9BDC3DFA1D /* KeyboardShortcuts */; };
+		DEE506418D2B888C35FFC17E /* LoginItem.swift in Sources */ = {isa = PBXBuildFile; fileRef = 83320489715E06F40C7A4E76 /* LoginItem.swift */; };
 		E429B9E5436C791BBC928767 /* SelectionReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8B480729442568C90F949BA9 /* SelectionReader.swift */; };
 		E98F6A97E5B3B762DF8F1D31 /* NoteService.swift in Sources */ = {isa = PBXBuildFile; fileRef = D6AA47E60FDABAFBBC7EF675 /* NoteService.swift */; };
 /* End PBXBuildFile section */
@@ -54,6 +55,7 @@
 		78E6B57D8E691CAFB9B4633A /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		7CDC2D2A37F06679FDA91928 /* presets.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = presets.json; sourceTree = "<group>"; };
 		7F5B2E316FCAF0EF071654A8 /* WelcomeWindow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WelcomeWindow.swift; sourceTree = "<group>"; };
+		83320489715E06F40C7A4E76 /* LoginItem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LoginItem.swift; sourceTree = "<group>"; };
 		89405AB3FA3F3D377563E82C /* DocumentLocator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DocumentLocator.swift; sourceTree = "<group>"; };
 		8B480729442568C90F949BA9 /* SelectionReader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SelectionReader.swift; sourceTree = "<group>"; };
 		8BA1B72D1EA018E58837F65E /* APIKeyWindow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = APIKeyWindow.swift; sourceTree = "<group>"; };
@@ -221,6 +223,7 @@
 			children = (
 				1106D45CAEA8008EA16A5AEB /* AppDelegate.swift */,
 				93128B5D7439C6406C0446B1 /* Hotkeys.swift */,
+				83320489715E06F40C7A4E76 /* LoginItem.swift */,
 				DE393E925FCB35E1B2283B44 /* Main.swift */,
 				D6AB631FE8B6284C7394411C /* MarginController.swift */,
 				4FD2F4C7E66D793DC1FCE2BC /* StatusMenu.swift */,
@@ -325,6 +328,7 @@
 				40D47CBE6F2D6373504F7B98 /* DocumentService.swift in Sources */,
 				4723FA9BEC7CF84728BF2953 /* HistoryWindow.swift in Sources */,
 				C55597597EA2192166270170 /* Hotkeys.swift in Sources */,
+				DEE506418D2B888C35FFC17E /* LoginItem.swift in Sources */,
 				1F9A3EC75A5C0977A0D26666 /* Main.swift in Sources */,
 				27B134E43F31C7474EE4D978 /* MarginController.swift in Sources */,
 				50BDB8BF12CFDADC09970DC5 /* MarginPanel.swift in Sources */,

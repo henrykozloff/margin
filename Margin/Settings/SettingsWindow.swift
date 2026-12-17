@@ -42,9 +42,12 @@ struct SettingsView: View {
     @Bindable var settings: SettingsStore
     let showAPIKey: () -> Void
     @State private var editingID: String = ""
+    @State private var opensAtLogin = LoginItem.isOn
+    @State private var loginProblem: String?
 
     var body: some View {
         Form {
+            general
             notes
             styles
             apps
@@ -59,6 +62,32 @@ struct SettingsView: View {
         .formStyle(.grouped)
         .onAppear {
             if editingID.isEmpty { editingID = currentStyleID }
+        }
+    }
+
+    // MARK: Margin
+
+    private var general: some View {
+        Section {
+            Toggle("Open Margin at login", isOn: Binding(
+                get: { opensAtLogin },
+                set: { on in
+                    loginProblem = LoginItem.set(on)
+                    opensAtLogin = LoginItem.isOn
+                    UserDefaults.standard.set(true, forKey: DefaultsKey.loginItemDecided)
+                }))
+            if LoginItem.needsApproval {
+                LabeledContent("macOS is waiting for you to allow it under Login Items.") {
+                    Button("Open Login Items…", action: LoginItem.openSystemSettings)
+                }
+                .foregroundStyle(.secondary)
+            }
+            if let loginProblem {
+                Text(loginProblem)
+                    .foregroundStyle(.secondary)
+            }
+        } header: {
+            Text("Margin")
         }
     }
 
@@ -78,7 +107,7 @@ struct SettingsView: View {
                 }
             }
             .pickerStyle(.segmented)
-            TextField("My background", text: $settings.background, prompt: Text("e.g. econ + stats student at Penn"), axis: .vertical)
+            TextField("My background", text: $settings.background, prompt: Text("e.g. economics and statistics student"), axis: .vertical)
                 .lineLimit(1...3)
         } header: {
             Text("Notes")

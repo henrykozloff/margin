@@ -1,6 +1,7 @@
 import AppKit
 import Combine
 import KeyboardShortcuts
+import Observation
 import SwiftUI
 
 /// The first run screen: what Margin does, a button to turn on Accessibility access,
@@ -9,6 +10,7 @@ import SwiftUI
 final class WelcomeWindowController: NSObject, NSWindowDelegate {
     private let window: NSWindow
     private let onDone: () -> Void
+    private let choices = WelcomeChoices()
 
     init(showAPIKey: @escaping () -> Void, hasAPIKey: @escaping () -> Bool, onDone: @escaping () -> Void) {
         self.onDone = onDone
@@ -23,6 +25,7 @@ final class WelcomeWindowController: NSObject, NSWindowDelegate {
         window.backgroundColor = NSColor(Theme.background)
         window.delegate = self
         window.contentView = NSHostingView(rootView: WelcomeView(
+            choices: choices,
             showAPIKey: showAPIKey,
             hasAPIKey: hasAPIKey,
             done: { [weak self] in self?.window.close() }))
@@ -35,11 +38,26 @@ final class WelcomeWindowController: NSObject, NSWindowDelegate {
     }
 
     func windowWillClose(_ notification: Notification) {
+        // The login checkbox is asked about once. Closing the window answers it either way.
+        if choices.askAboutLogin {
+            UserDefaults.standard.set(true, forKey: DefaultsKey.loginItemDecided)
+            if choices.openAtLogin && !LoginItem.isOn { LoginItem.set(true) }
+        }
         onDone()
     }
 }
 
+/// What the reader picks on the first-run screen.
+@MainActor
+@Observable
+final class WelcomeChoices {
+    /// Margin is meant to be always running, so this starts ticked.
+    var openAtLogin = true
+    let askAboutLogin = !UserDefaults.standard.bool(forKey: DefaultsKey.loginItemDecided) && !LoginItem.isOn
+}
+
 struct WelcomeView: View {
+    @Bindable var choices: WelcomeChoices
     let showAPIKey: () -> Void
     let hasAPIKey: () -> Bool
     let done: () -> Void
@@ -81,6 +99,11 @@ struct WelcomeView: View {
                     .foregroundStyle(Theme.secondaryText)
             } else {
                 Button("Add API Key…", action: showAPIKey)
+            }
+
+            if choices.askAboutLogin {
+                Toggle("Open Margin when you log in, so it's always ready", isOn: $choices.openAtLogin)
+                    .toggleStyle(.checkbox)
             }
 
             if isTrusted && keySaved {

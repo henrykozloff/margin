@@ -13,6 +13,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var historyWindow: HistoryWindowController?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        SingleCopy.takeOver()
         installEditMenu()
         settings = SettingsStore(presets: NoteService.bundledPresets())
         history = HistoryStore(url: HistoryStore.defaultURL)
@@ -110,4 +111,6 @@ enum DefaultsKey {
     static let knownApps = "knownApps"
     static let panelPosition = "panelPosition"
     static let look = "look"
+    /// Set once the reader has said, on the first-run screen, whether Margin opens at login.
+    static let loginItemDecided = "loginItemDecided"
 }
