@@ -60,6 +60,7 @@ final class MarginController {
             defer { isCapturing = false }
             switch await reader.capture() {
             case .selection(let capture):
+                notes.settings.noteApp(bundleID: capture.bundleID, name: capture.appName)
                 panels.show(capture)
             case .nothingSelected(let anchor):
                 panels.showMessage(.nothingSelected, near: anchor)

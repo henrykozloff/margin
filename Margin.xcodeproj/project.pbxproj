@@ -16,6 +16,8 @@
 		4AD93BF4D7C9BB9C10DB8E1A /* StatusMenu.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4FD2F4C7E66D793DC1FCE2BC /* StatusMenu.swift */; };
 		50BDB8BF12CFDADC09970DC5 /* MarginPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6621270B265E3FA1B792B37C /* MarginPanel.swift */; };
 		52905F351FF0356BC05C0D6E /* PreviewRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA4FFD5A6CCBEE67ACD1E4AB /* PreviewRenderer.swift */; };
+		56515BE39857990CF0B50E2A /* SettingsWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A168BD47216A4435CFA5BD5 /* SettingsWindow.swift */; };
+		5DA5714A4E55C5CF4D02A77B /* SettingsStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 57F45B0A5BEF432D706215E9 /* SettingsStore.swift */; };
 		71BCA0D0D9D1D6A0CE5671F5 /* AX.swift in Sources */ = {isa = PBXBuildFile; fileRef = BEE1B27D6C3C2548467DFE43 /* AX.swift */; };
 		73DDC54D618CD8124FADBE4D /* PanelManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 25DA6A101CABEC2A8D0F1C8D /* PanelManager.swift */; };
 		74A4EE367AB5F977E08EF84F /* AccessibilityNudger.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE7FC77F276D09B54332C62F /* AccessibilityNudger.swift */; };
@@ -41,10 +43,12 @@
 		1106D45CAEA8008EA16A5AEB /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
 		15D651C6A1ADBDD45BC9F85C /* Margin.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Margin.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		25DA6A101CABEC2A8D0F1C8D /* PanelManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PanelManager.swift; sourceTree = "<group>"; };
+		2A168BD47216A4435CFA5BD5 /* SettingsWindow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsWindow.swift; sourceTree = "<group>"; };
 		31D89C478B7C7797AAC0C7F7 /* Accessibility.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Accessibility.swift; sourceTree = "<group>"; };
 		486837B87F9979D8592D3818 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
 		4D8FDC44BAF46D603385E2BB /* SelfTest.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SelfTest.swift; sourceTree = "<group>"; };
 		4FD2F4C7E66D793DC1FCE2BC /* StatusMenu.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatusMenu.swift; sourceTree = "<group>"; };
+		57F45B0A5BEF432D706215E9 /* SettingsStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsStore.swift; sourceTree = "<group>"; };
 		6621270B265E3FA1B792B37C /* MarginPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarginPanel.swift; sourceTree = "<group>"; };
 		78E6B57D8E691CAFB9B4633A /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		7CDC2D2A37F06679FDA91928 /* presets.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = presets.json; sourceTree = "<group>"; };
@@ -165,6 +169,7 @@
 				03D485EA14CA9C6D1C05BA18 /* Panel */,
 				61F7B1E4CC059925323A1C4F /* Resources */,
 				A646BDAEC3EDBBE6669FFAC2 /* Selection */,
+				D055E88B2174866AA26D1D42 /* Settings */,
 				37D1915F98451905BD10FAE7 /* Support */,
 				78E6B57D8E691CAFB9B4633A /* Info.plist */,
 				BA362CE846AB706F0D11D90D /* Margin.entitlements */,
@@ -210,6 +215,15 @@
 				4FD2F4C7E66D793DC1FCE2BC /* StatusMenu.swift */,
 			);
 			path = App;
+			sourceTree = "<group>";
+		};
+		D055E88B2174866AA26D1D42 /* Settings */ = {
+			isa = PBXGroup;
+			children = (
+				57F45B0A5BEF432D706215E9 /* SettingsStore.swift */,
+				2A168BD47216A4435CFA5BD5 /* SettingsWindow.swift */,
+			);
+			path = Settings;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -311,6 +325,8 @@
 				52905F351FF0356BC05C0D6E /* PreviewRenderer.swift in Sources */,
 				E429B9E5436C791BBC928767 /* SelectionReader.swift in Sources */,
 				BD02E1B5C71E2F47D26DE6B5 /* SelfTest.swift in Sources */,
+				5DA5714A4E55C5CF4D02A77B /* SettingsStore.swift in Sources */,
+				56515BE39857990CF0B50E2A /* SettingsWindow.swift in Sources */,
 				4AD93BF4D7C9BB9C10DB8E1A /* StatusMenu.swift in Sources */,
 				9A40FCA9E34C8F764D41CD3A /* Theme.swift in Sources */,
 				B9ACD1F1196708A53A85198A /* WelcomeWindow.swift in Sources */,

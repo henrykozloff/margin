@@ -17,8 +17,11 @@ final class PanelController {
     private var hosting: NSHostingView<PanelView>!
     private var dragStart: (mouse: CGPoint, origin: CGPoint)?
 
+    private let settings: SettingsStore
+
     init(service: NoteService) {
         note = NoteSession(service: service, model: model)
+        settings = service.settings
 
         var actions = PanelActions()
         actions.togglePin = { [weak self] in self?.onTogglePin?() }
@@ -48,10 +51,12 @@ final class PanelController {
 
     /// Shows the panel beside `anchor`, a rect in AppKit screen coordinates.
     func present(at anchor: CGRect) {
+        model.look = settings.look
+        window.appearance = NSAppearance(named: settings.look == .light ? .aqua : .darkAqua)
         hosting.layoutSubtreeIfNeeded()
         let size = hosting.fittingSize
         let visible = Self.screen(containing: anchor).visibleFrame
-        let frame = PanelPlacement.frame(size: size, anchor: anchor, visible: visible, mode: .besideSelection)
+        let frame = PanelPlacement.frame(size: size, anchor: anchor, visible: visible, mode: settings.panelPosition)
         window.setFrame(frame, display: true)
         hosting.frame = CGRect(origin: .zero, size: frame.size)
         window.orderFrontRegardless()

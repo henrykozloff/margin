@@ -10,7 +10,7 @@ A macOS menu bar app for reading. Highlight text in any app, press ⌥Space, and
 | 2. Streaming explanation | Built and tested against a fake server. Needs your API key for a real run. |
 | 3. Follow-up chat | Built. Needs your API key for a real run. |
 | 4. Paper context | Built and self-tested with sample papers. Finding the document in each app needs a hands-on check (see `docs/app-notes.md`). |
-| 5. Settings and presets | Not started. The prompts are in `Presets/`. |
+| 5. Settings and presets | Built and self-tested. |
 | 6. History | Not started |
 | 7. Signed .dmg release | The workflow waits on its own branch. |
 
@@ -22,6 +22,7 @@ A macOS menu bar app for reading. Highlight text in any app, press ⌥Space, and
 4. Highlight text anywhere and press ⌥Space. The note streams in beside the selection. Esc or a click elsewhere closes the panel and stops the note. Pin keeps it open, and a pinned panel can be dragged.
 5. Once the note is written, type a follow-up in the box under it and press Return. Answers appear under each question, and the whole exchange stays in the panel until you close it.
 6. ⌃⌥M, or the menu bar icon, turns Margin off and on. When it's off, ⌥Space types as usual.
+7. **Settings…** in the menu (⌘,) holds everything else on one page: the default style and length, your background, the styles themselves (edit any built-in one, or add your own), a style per app, where the panel goes (beside the selection or docked to the right edge), dark or light, and both shortcuts.
 
 ## How notes are written
 
@@ -71,6 +72,7 @@ Debug builds can also draw the panel's states to PNG files, which is handy for c
 
 ```sh
 build/Margin.app/Contents/MacOS/Margin --render-previews /tmp/margin-previews
+build/Margin.app/Contents/MacOS/Margin --render-settings /tmp/margin-settings.png
 ```
 
 And they can run the panel's note and follow-up flow against a scripted model, with the real presets, to check the app side end to end without an API key:
@@ -84,6 +86,7 @@ build/Margin.app/Contents/MacOS/Margin --self-test
 - `Margin/` is the app: menu bar icon, hotkeys, reading the selection, the panel, the first run screen and the API key window. `Margin/Notes/` drives one panel's note.
 - `MarginKit/` holds the logic that doesn't need the app around it, with tests: where the panel goes, the Cmd+C fallback that puts your clipboard back afterwards, the streaming Anthropic client (`LLM/`), and prompt assembly from the presets (`Prompts/`).
 - `Margin/Documents/` finds the open document in each app.
+- `Margin/Settings/` is the settings window and the store behind it (UserDefaults). MarginKit's `StyleCatalog` merges the preset styles with your edits and your own styles.
 - `PaperContext/` splits a paper's text into passages, finds its abbreviations, title and abstract, and ranks passages for a question. MarginKit's `Documents/` reads PDFs, downloads and caches them.
 - `Presets/` holds the explanation styles, lengths and prompt text.
 - `docs/app-notes.md` covers how each app (Preview, Acrobat, Chrome, Safari, Zotero) exposes its selection and open document.

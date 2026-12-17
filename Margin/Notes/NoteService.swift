@@ -12,38 +12,40 @@ final class NoteService {
     let checkKey: (String) async -> AnthropicProvider.KeyCheck
     /// Finds and reads the document a selection came from.
     let findDocument: @Sendable (Capture) async -> DocumentLookup
+    let settings: SettingsStore
 
-    init(builder: PromptBuilder, provider: LLMProvider, apiKey: CachedSecret,
+    init(settings: SettingsStore, provider: LLMProvider, apiKey: CachedSecret,
          checkKey: @escaping (String) async -> AnthropicProvider.KeyCheck,
          findDocument: @escaping @Sendable (Capture) async -> DocumentLookup) {
-        self.builder = builder
+        self.settings = settings
+        self.builder = PromptBuilder(presets: settings.presets)
         self.provider = provider
         self.apiKey = apiKey
         self.checkKey = checkKey
         self.findDocument = findDocument
     }
 
-    /// The real thing: presets from the app bundle, Claude through the Anthropic API,
-    /// and the key from the login keychain.
-    static func live() -> NoteService {
+    /// The presets that ship in the app bundle.
+    static func bundledPresets() -> Presets {
         guard let url = Bundle.main.url(forResource: "presets", withExtension: "json"),
               let presets = try? Presets.load(from: url) else {
             preconditionFailure("presets.json is missing from the app bundle or doesn't parse")
         }
+        return presets
+    }
+
+    /// The real thing: Claude through the Anthropic API, and the key from the login keychain.
+    static func live(settings: SettingsStore) -> NoteService {
         let apiKey = CachedSecret(store: KeychainSecretStore.anthropicAPIKey)
         let provider = AnthropicProvider(apiKey: { apiKey.value() })
-        return NoteService(builder: PromptBuilder(presets: presets), provider: provider, apiKey: apiKey,
+        return NoteService(settings: settings, provider: provider, apiKey: apiKey,
                            checkKey: { await provider.check(apiKey: $0) },
                            findDocument: DocumentService.live())
     }
 
-    /// The reader's choices, read fresh for each new panel.
-    var options: PromptOptions {
-        let defaults = UserDefaults.standard
-        return PromptOptions(
-            styleID: defaults.string(forKey: DefaultsKey.styleID) ?? builder.presets.defaultStyle,
-            lengthID: defaults.string(forKey: DefaultsKey.lengthID) ?? builder.presets.defaultLength,
-            background: defaults.string(forKey: DefaultsKey.background) ?? "")
+    /// The reader's choices for a note from an app, read fresh for each new panel.
+    func options(forApp bundleID: String?) -> PromptOptions {
+        settings.options(forApp: bundleID)
     }
 }
 

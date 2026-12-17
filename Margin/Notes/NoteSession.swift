@@ -74,7 +74,7 @@ final class NoteSession {
     private func begin(with lookup: DocumentLookup) {
         guard let model else { return }
         let builder = service.builder
-        let options = service.options
+        let options = service.options(forApp: model.capture?.bundleID)
 
         var nearby: String?
         switch lookup {

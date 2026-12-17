@@ -8,6 +8,7 @@ enum Main {
         #if DEBUG
         if PreviewRenderer.runIfRequested() { return }
         if SelfTest.runIfRequested() { return }
+        if PreviewRenderer.renderSettingsIfRequested() { return }
         #endif
 
         let app = NSApplication.shared

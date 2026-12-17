@@ -7,6 +7,35 @@ import SwiftUI
 /// to PNG files and quits, so its look can be checked without using the app by hand.
 @MainActor
 enum PreviewRenderer {
+    /// `Margin --render-settings <file.png>` draws the settings window, offscreen.
+    static func renderSettingsIfRequested() -> Bool {
+        let args = CommandLine.arguments
+        guard let flag = args.firstIndex(of: "--render-settings"), flag + 1 < args.count else { return false }
+        _ = NSApplication.shared
+        let suite = "com.hkozloff4.margin.preview"
+        UserDefaults().removePersistentDomain(forName: suite)
+        let settings = SettingsStore(presets: NoteService.bundledPresets(), defaults: UserDefaults(suiteName: suite)!)
+        settings.background = "econ + stats student at Penn"
+        settings.knownApps = ["com.apple.Preview": "Preview", "com.google.Chrome": "Google Chrome", "org.zotero.zotero": "Zotero"]
+        settings.appStyles = ["org.zotero.zotero": "technical"]
+
+        let view = SettingsView(settings: settings, showAPIKey: {})
+            .frame(width: 560, height: 1500)
+            .environment(\.colorScheme, .light)
+        let hosting = NSHostingView(rootView: view)
+        hosting.frame = CGRect(x: 0, y: 0, width: 560, height: 1500)
+        let window = NSWindow(contentRect: hosting.frame, styleMask: [.borderless], backing: .buffered, defer: false)
+        window.contentView = hosting
+        hosting.layoutSubtreeIfNeeded()
+        RunLoop.main.run(until: Date().addingTimeInterval(0.5))
+        if let rep = hosting.bitmapImageRepForCachingDisplay(in: hosting.bounds) {
+            hosting.cacheDisplay(in: hosting.bounds, to: rep)
+            try? rep.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: args[flag + 1]))
+        }
+        UserDefaults().removePersistentDomain(forName: suite)
+        return true
+    }
+
     static func runIfRequested() -> Bool {
         let args = CommandLine.arguments
         guard let flag = args.firstIndex(of: "--render-previews"), flag + 1 < args.count else { return false }
@@ -62,6 +91,7 @@ enum PreviewRenderer {
             ("note-waiting", model(short, [exchange(.waiting)])),
             ("note-writing", model(short, [exchange(.writing, "The authors compare neighboring counties that sit on opposite sides")])),
             ("note-done", model(short, [exchange(.done, note)])),
+            ("note-light", { let m = model(short, [exchange(.done, note)]); m.look = .light; m.document = .found(title: "Minimum Wages and Employment Across State Borders"); return m }()),
             ("note-with-paper", { let m = model(short, [exchange(.done, note)]); m.document = .found(title: "Minimum Wages and Employment Across State Borders: Evidence from Contiguous Counties"); return m }()),
             ("note-no-document", { let m = model(short, source: "Chrome", [exchange(.writing, "The authors compare neighboring counties")]); m.document = .none("No document found. Explaining the selection alone."); return m }()),
             ("note-long", model(long, source: "Safari", [exchange(.done, longNote)])),

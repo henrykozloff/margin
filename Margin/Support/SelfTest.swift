@@ -209,15 +209,44 @@ enum SelfTest {
             check(await lookup.pdf(matchingTitle: "Deep Residual Learning for Image Recognition") == nil, "an unrelated title finds nothing")
         }
 
-        print("A detailed note")
+        print("Settings")
         do {
-            UserDefaults.standard.set("detailed", forKey: DefaultsKey.lengthID)
-            defer { UserDefaults.standard.removeObject(forKey: DefaultsKey.lengthID) }
-            let provider = ScriptedProvider([.reply(["Long."])])
-            let (model, session) = makeSession(builder: builder, provider: provider)
+            let settings = scratchSettings(presets)
+            settings.lengthID = "detailed"
+            settings.background = "econ + stats student at Penn"
+            settings.catalog.setInstruction("Style: edited technical style.", for: "technical")
+            settings.appStyles["com.apple.Preview"] = "technical"
+            let mine = settings.catalog.addStyle()
+            settings.catalog.setInstruction("Style: like a pirate.", for: mine.id)
+            settings.appStyles["org.zotero.zotero"] = mine.id
+
+            let provider = ScriptedProvider([.reply(["Long."]), .reply(["Arr."]), .reply(["Plain."])])
+            let (model, session) = makeSession(builder: builder, provider: provider, settings: settings)
             session.start()
             await settle(model)
-            check(provider.requests.first?.effort == .medium, "detailed notes use medium effort")
+            let first = provider.requests[0]
+            check(first.effort == .medium, "detailed notes use medium effort")
+            check(first.system.hasSuffix(presets.lengths.first { $0.id == "detailed" }!.instruction), "the length goes last")
+            check(first.system.contains("econ + stats student at Penn"), "the background goes in")
+            check(first.system.contains("Style: edited technical style."), "Preview uses its own style, as edited")
+
+            let (zotero, zoteroSession) = makeSession(builder: builder, provider: provider, settings: settings, bundleID: "org.zotero.zotero")
+            zoteroSession.start()
+            await settle(zotero)
+            check(provider.requests[1].system.contains("Style: like a pirate."), "Zotero uses the reader's own style")
+
+            settings.removeStyle(mine.id)
+            check(settings.appStyles["org.zotero.zotero"] == nil, "deleting a style clears apps that used it")
+            let (chrome, chromeSession) = makeSession(builder: builder, provider: provider, settings: settings, bundleID: "com.google.Chrome")
+            chromeSession.start()
+            await settle(chrome)
+            check(provider.requests[2].system.contains(presets.styles[0].instruction), "other apps use the default style")
+
+            let reloaded = SettingsStore(presets: presets, defaults: UserDefaults(suiteName: "com.hkozloff4.margin.self-test")!)
+            check(reloaded.catalog.isEdited("technical") && reloaded.background == "econ + stats student at Penn"
+                  && reloaded.lengthID == "detailed" && reloaded.appStyles["com.apple.Preview"] == "technical",
+                  "settings survive a restart")
+            UserDefaults().removePersistentDomain(forName: "com.hkozloff4.margin.self-test")
         }
 
         return failures
@@ -225,15 +254,24 @@ enum SelfTest {
 
     private static func makeSession(builder: PromptBuilder, provider: ScriptedProvider,
                                     selection: String = "We estimate the employment effect (EE).",
-                                    document: DocumentLookup = .notFound) -> (PanelModel, NoteSession) {
-        let service = NoteService(builder: builder, provider: provider,
+                                    document: DocumentLookup = .notFound,
+                                    settings: SettingsStore? = nil,
+                                    bundleID: String = "com.apple.Preview") -> (PanelModel, NoteSession) {
+        let service = NoteService(settings: settings ?? scratchSettings(builder.presets), provider: provider,
                                   apiKey: CachedSecret(store: InMemorySecretStore()),
                                   checkKey: { _ in .works },
                                   findDocument: { _ in document })
         let model = PanelModel()
         model.load(Capture(text: selection, anchor: .zero, appName: "Preview",
-                           bundleID: "com.apple.Preview", processID: 1, method: .accessibility))
+                           bundleID: bundleID, processID: 1, method: .accessibility))
         return (model, NoteSession(service: service, model: model))
+    }
+
+    /// Settings kept in a throwaway defaults domain, so the self-test never touches the real ones.
+    private static func scratchSettings(_ presets: Presets) -> SettingsStore {
+        let suite = "com.hkozloff4.margin.self-test"
+        UserDefaults().removePersistentDomain(forName: suite)
+        return SettingsStore(presets: presets, defaults: UserDefaults(suiteName: suite)!)
     }
 
     /// A short paper, long enough that the results section isn't next to the method.

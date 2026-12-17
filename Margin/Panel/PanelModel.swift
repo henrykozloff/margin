@@ -25,6 +25,7 @@ final class PanelModel {
     var document = Document.looking
     var message: Message?
     var isPinned = false
+    var look = SettingsStore.Look.dark
     /// The note, then any follow-up questions and their answers.
     var exchanges: [Exchange] = []
     /// What the reader is typing in the follow-up box.

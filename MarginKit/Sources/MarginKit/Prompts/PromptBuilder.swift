@@ -29,7 +29,8 @@ public struct PromptOptions: Sendable, Equatable {
     public var lengthID: String
     /// The "my background" field. Empty means it's left out.
     public var background: String
-    /// Styles the reader wrote, alongside the built-in ones.
+    /// The reader's styles: their own, and built-in ones they edited (same ID, new instruction).
+    /// These win over the presets.
     public var customStyles: [Presets.Style]
 
     public init(styleID: String, lengthID: String, background: String = "", customStyles: [Presets.Style] = []) {
@@ -56,8 +57,9 @@ public struct PromptBuilder: Sendable {
     public var allStyles: [Presets.Style] { presets.styles }
 
     public func style(id: String, customStyles: [Presets.Style] = []) -> Presets.Style {
-        presets.styles.first { $0.id == id }
-            ?? customStyles.first { $0.id == id }
+        customStyles.first { $0.id == id }
+            ?? presets.styles.first { $0.id == id }
+            ?? customStyles.first { $0.id == presets.defaultStyle }
             ?? presets.styles.first { $0.id == presets.defaultStyle }
             ?? presets.styles[0]
     }

@@ -159,3 +159,64 @@ struct JSONValueTests {
         #expect(try JSONValue.parse(Data("[true, 1, 0, false]".utf8)) == [true, 1, 0, false])
     }
 }
+
+struct StyleCatalogTests {
+    let presets = try! Presets.load(from: PromptBuilderTests.presetsURL)
+
+    @Test func editsABuiltInStyleAndPutsItBack() {
+        var catalog = StyleCatalog(presets: presets)
+        catalog.setInstruction("Style: very plain.", for: "plain_english")
+        #expect(catalog.style(id: "plain_english")?.instruction == "Style: very plain.")
+        #expect(catalog.isEdited("plain_english"))
+
+        catalog.reset("plain_english")
+        #expect(catalog.style(id: "plain_english")?.instruction == presets.styles[0].instruction)
+
+        catalog.setInstruction("Style: very plain.", for: "plain_english")
+        catalog.setInstruction(presets.styles[0].instruction, for: "plain_english")
+        #expect(!catalog.isEdited("plain_english"))
+    }
+
+    @Test func addsRenamesAndRemovesTheReadersOwnStyles() {
+        var catalog = StyleCatalog(presets: presets)
+        let first = catalog.addStyle(id: "custom_a")
+        let second = catalog.addStyle(id: "custom_b")
+        #expect(first.name == "My style")
+        #expect(second.name == "My style 2")
+        #expect(catalog.styles.suffix(2).map(\.id) == ["custom_a", "custom_b"])
+
+        catalog.rename("custom_a", to: "Like a pirate")
+        catalog.setInstruction("Style: arr.", for: "custom_a")
+        #expect(catalog.style(id: "custom_a") == Presets.Style(id: "custom_a", name: "Like a pirate", builtIn: false, instruction: "Style: arr."))
+
+        catalog.removeStyle("custom_a")
+        #expect(catalog.style(id: "custom_a") == nil)
+        catalog.rename("plain_english", to: "Nope")
+        #expect(catalog.style(id: "plain_english")?.name == presets.styles[0].name)
+    }
+
+    @Test func picksTheStyleForAnApp() {
+        var catalog = StyleCatalog(presets: presets)
+        catalog.addStyle(id: "custom_a")
+        let apps = ["com.apple.Preview": "technical", "com.google.Chrome": "custom_gone", "org.zotero.zotero": "custom_a"]
+        #expect(catalog.styleID(forApp: "com.apple.Preview", appStyles: apps, defaultID: "analogy") == "technical")
+        #expect(catalog.styleID(forApp: "org.zotero.zotero", appStyles: apps, defaultID: "analogy") == "custom_a")
+        #expect(catalog.styleID(forApp: "com.google.Chrome", appStyles: apps, defaultID: "analogy") == "analogy")
+        #expect(catalog.styleID(forApp: nil, appStyles: apps, defaultID: nil) == "plain_english")
+        #expect(catalog.styleID(forApp: nil, appStyles: apps, defaultID: "custom_gone") == "plain_english")
+    }
+
+    @Test func editedStylesReachThePrompt() {
+        var catalog = StyleCatalog(presets: presets)
+        catalog.setInstruction("Style: edited technical.", for: "technical")
+        let builder = PromptBuilder(presets: presets)
+        let system = builder.systemPrompt(document: nil, options: PromptOptions(styleID: "technical", lengthID: "short", customStyles: catalog.styles))
+        #expect(system.contains("Style: edited technical."))
+        #expect(!system.contains(presets.styles[1].instruction))
+    }
+
+    @Test func dropsStaleEditsWhenLoading() {
+        let catalog = StyleCatalog(presets: presets, edits: ["plain_english": presets.styles[0].instruction, "gone": "x"])
+        #expect(catalog.edits.isEmpty)
+    }
+}

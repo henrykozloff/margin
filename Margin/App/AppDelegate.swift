@@ -4,15 +4,19 @@ import AppKit
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private var controller: MarginController!
     private var statusMenu: StatusMenu!
+    private var settings: SettingsStore!
     private var welcome: WelcomeWindowController?
     private var apiKeyWindow: APIKeyWindowController?
+    private var settingsWindow: SettingsWindowController?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         installEditMenu()
-        controller = MarginController(notes: .live())
+        settings = SettingsStore(presets: NoteService.bundledPresets())
+        controller = MarginController(notes: .live(settings: settings))
         statusMenu = StatusMenu(controller: controller,
                                 showWelcome: { [weak self] in self?.showWelcome() },
-                                showAPIKey: { [weak self] in self?.showAPIKey() })
+                                showAPIKey: { [weak self] in self?.showAPIKey() },
+                                showSettings: { [weak self] in self?.showSettings() })
         controller.showWelcome = { [weak self] in self?.showWelcome() }
         controller.showAPIKey = { [weak self] in self?.showAPIKey() }
 
@@ -56,6 +60,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NSApp.mainMenu = main
     }
 
+    /// Styles, length, background, style per app, panel and shortcuts.
+    func showSettings() {
+        if settingsWindow == nil {
+            settingsWindow = SettingsWindowController(
+                settings: settings,
+                showAPIKey: { [weak self] in self?.showAPIKey() },
+                onClose: { [weak self] in self?.settingsWindow = nil })
+        }
+        settingsWindow?.present()
+    }
+
     /// The window for pasting the Anthropic API key.
     func showAPIKey() {
         if apiKeyWindow == nil {
@@ -74,4 +89,10 @@ enum DefaultsKey {
     static let styleID = "styleID"
     static let lengthID = "lengthID"
     static let background = "background"
+    static let styleEdits = "styleEdits"
+    static let customStyles = "customStyles"
+    static let appStyles = "appStyles"
+    static let knownApps = "knownApps"
+    static let panelPosition = "panelPosition"
+    static let look = "look"
 }

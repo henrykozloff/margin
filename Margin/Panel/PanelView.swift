@@ -18,6 +18,8 @@ struct PanelView: View {
     let model: PanelModel
     let actions: PanelActions
 
+    private var palette: Palette { model.look == .light ? .light : .dark }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             if let message = model.message {
@@ -31,7 +33,7 @@ struct PanelView: View {
                             if case .none(let note) = model.document {
                                 Text(note)
                                     .font(Theme.font(11.5))
-                                    .foregroundStyle(Theme.secondaryText)
+                                    .foregroundStyle(palette.secondaryText)
                                     .fixedSize(horizontal: false, vertical: true)
                             }
                             ForEach(model.exchanges) { exchange in
@@ -52,14 +54,15 @@ struct PanelView: View {
         .fixedSize(horizontal: false, vertical: true)
         .background(
             RoundedRectangle(cornerRadius: Theme.cornerRadius, style: .continuous)
-                .fill(Theme.background)
+                .fill(palette.background)
         )
         .overlay(
             RoundedRectangle(cornerRadius: Theme.cornerRadius, style: .continuous)
-                .strokeBorder(Theme.hairline, lineWidth: 1)
+                .strokeBorder(palette.hairline, lineWidth: 1)
         )
         .font(Theme.font())
-        .foregroundStyle(Theme.text)
+        .foregroundStyle(palette.text)
+        .environment(\.palette, palette)
         .onGeometryChange(for: CGSize.self) { $0.size } action: { actions.sizeChanged($0) }
         .gesture(
             DragGesture(minimumDistance: 3)
@@ -84,7 +87,7 @@ struct PanelView: View {
         HStack(spacing: 12) {
             Text(headerTitle)
                 .font(Theme.font(11.5))
-                .foregroundStyle(Theme.secondaryText)
+                .foregroundStyle(palette.secondaryText)
                 .lineLimit(1)
                 .truncationMode(.tail)
                 .help(headerTitle)
@@ -100,11 +103,11 @@ struct PanelView: View {
     private var selectionQuote: some View {
         HStack(alignment: .top, spacing: 9) {
             Rectangle()
-                .fill(Theme.highlighter)
+                .fill(palette.highlighter)
                 .frame(width: 2)
             Text(model.selection)
                 .font(Theme.font(12.5))
-                .foregroundStyle(Theme.secondaryText)
+                .foregroundStyle(palette.secondaryText)
                 .lineSpacing(2)
                 .lineLimit(4)
                 .truncationMode(.tail)
@@ -117,7 +120,7 @@ struct PanelView: View {
         switch message {
         case .nothingSelected:
             Text("Nothing selected.")
-                .foregroundStyle(Theme.secondaryText)
+                .foregroundStyle(palette.secondaryText)
         case .needsAccess:
             VStack(alignment: .leading, spacing: 8) {
                 Text("Margin needs Accessibility access to read what you select.")
@@ -131,6 +134,7 @@ struct PanelView: View {
 /// The follow-up box: one plain line under a hairline. Return sends.
 struct AskField: View {
     @Bindable var model: PanelModel
+    @Environment(\.palette) private var palette
     let ask: (String) -> Void
     @FocusState private var isFocused: Bool
     @Environment(\.isPanelPreview) private var isPreview
@@ -138,17 +142,17 @@ struct AskField: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             Rectangle()
-                .fill(Theme.hairline)
+                .fill(palette.hairline)
                 .frame(height: 1)
             if isPreview {
                 // Text fields are AppKit controls, which preview renders can't draw.
                 Text(model.draft.isEmpty ? "Ask a follow-up" : model.draft)
-                    .foregroundStyle(model.draft.isEmpty ? Theme.secondaryText : Theme.text)
+                    .foregroundStyle(model.draft.isEmpty ? palette.secondaryText : palette.text)
             } else {
                 TextField("Ask a follow-up", text: $model.draft)
                     .textFieldStyle(.plain)
                     .font(Theme.font())
-                    .foregroundStyle(Theme.text)
+                    .foregroundStyle(palette.text)
                     .focused($isFocused)
                     .onSubmit(send)
             }
@@ -167,12 +171,13 @@ struct AskField: View {
 struct ExchangeView: View {
     let exchange: Exchange
     let actions: PanelActions
+    @Environment(\.palette) private var palette
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             if let question = exchange.question {
                 Text(question)
-                    .foregroundStyle(Theme.secondaryText)
+                    .foregroundStyle(palette.secondaryText)
                     .fixedSize(horizontal: false, vertical: true)
             }
             answer
@@ -218,13 +223,14 @@ struct ExchangeView: View {
     private func aside(_ text: String) -> some View {
         Text(text)
             .font(Theme.font(12.5))
-            .foregroundStyle(Theme.secondaryText)
+            .foregroundStyle(palette.secondaryText)
             .fixedSize(horizontal: false, vertical: true)
     }
 }
 
 /// Three quiet dots while Claude thinks.
 struct WritingDots: View {
+    @Environment(\.palette) private var palette
     private let step = 0.35
 
     var body: some View {
@@ -233,7 +239,7 @@ struct WritingDots: View {
             HStack(spacing: 5) {
                 ForEach(0..<3, id: \.self) { index in
                     Circle()
-                        .fill(Theme.secondaryText)
+                        .fill(palette.secondaryText)
                         .frame(width: 4, height: 4)
                         .opacity(index == lit ? 1 : 0.35)
                 }
@@ -248,6 +254,7 @@ struct WritingDots: View {
 struct TextButton: View {
     let title: String
     let action: () -> Void
+    @Environment(\.palette) private var palette
 
     init(_ title: String, action: @escaping () -> Void) {
         self.title = title
@@ -258,7 +265,7 @@ struct TextButton: View {
         Button(action: action) {
             Text(title)
                 .font(Theme.font(11.5))
-                .foregroundStyle(Theme.secondaryText)
+                .foregroundStyle(palette.secondaryText)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
