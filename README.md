@@ -1,6 +1,18 @@
-# Margin
+<p align="center">
+  <img src="Branding/AppIcon.appiconset/icon_256.png" width="128" alt="Margin icon">
+</p>
 
-A macOS menu bar app for reading. Highlight text in any app, press ⌥Space, and a small note appears beside the selection, like one written in the margin.
+<h1 align="center">Margin</h1>
+
+<p align="center">A note in the margin of anything you read.</p>
+
+<p align="center">
+  <a href="https://github.com/hkozloff4/margin/releases/latest"><b>Download for Mac</b></a>
+  &nbsp;&nbsp;|&nbsp;&nbsp;
+  <a href="https://hkozloff4.github.io/margin/">Website</a>
+</p>
+
+Highlight text in any app, press ⌥Space, and a small note pops out beside the selection explaining it. Margin reads the rest of the paper too, so it knows what an abbreviation from page 2 means. Ask a follow-up underneath, press Esc, and keep reading.
 
 ## Install
 
