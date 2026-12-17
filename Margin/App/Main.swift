@@ -9,6 +9,7 @@ enum Main {
         if PreviewRenderer.runIfRequested() { return }
         if SelfTest.runIfRequested() { return }
         if PreviewRenderer.renderSettingsIfRequested() { return }
+        if PreviewRenderer.renderHistoryIfRequested() { return }
         #endif
 
         let app = NSApplication.shared

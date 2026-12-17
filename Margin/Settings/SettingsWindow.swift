@@ -24,12 +24,12 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
         // The form scrolls on its own, so the window keeps whatever size the reader gives it.
         hosting.sizingOptions = []
         window.contentView = hosting
+        if !window.setFrameUsingName("MarginSettings") { window.center() }
         window.setFrameAutosaveName("MarginSettings")
     }
 
     func present() {
         NSApp.activate()
-        if !window.isVisible { window.center() }
         window.makeKeyAndOrderFront(nil)
     }
 

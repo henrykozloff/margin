@@ -9,13 +9,15 @@ final class StatusMenu: NSObject, NSMenuDelegate {
     private let showWelcome: () -> Void
     private let showAPIKey: () -> Void
     private let showSettings: () -> Void
+    private let showHistory: () -> Void
 
     init(controller: MarginController, showWelcome: @escaping () -> Void, showAPIKey: @escaping () -> Void,
-         showSettings: @escaping () -> Void) {
+         showSettings: @escaping () -> Void, showHistory: @escaping () -> Void) {
         self.controller = controller
         self.showWelcome = showWelcome
         self.showAPIKey = showAPIKey
         self.showSettings = showSettings
+        self.showHistory = showHistory
         super.init()
 
         let image = NSImage(named: "MenuBarIcon")
@@ -62,13 +64,16 @@ final class StatusMenu: NSObject, NSMenuDelegate {
             menu.addItem(access)
         }
 
+        let history = NSMenuItem(title: "History…", action: #selector(openHistory), keyEquivalent: "y")
+        history.target = self
+        menu.addItem(history)
+        let settings = NSMenuItem(title: "Settings…", action: #selector(openSettings), keyEquivalent: ",")
+        settings.target = self
+        menu.addItem(settings)
         let key = NSMenuItem(title: controller.notes.apiKey.isSet ? "API Key…" : "Add API Key…",
                              action: #selector(openAPIKey), keyEquivalent: "")
         key.target = self
         menu.addItem(key)
-        let settings = NSMenuItem(title: "Settings…", action: #selector(openSettings), keyEquivalent: ",")
-        settings.target = self
-        menu.addItem(settings)
         menu.addItem(.separator())
 
         let quit = NSMenuItem(title: "Quit Margin", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
@@ -96,5 +101,9 @@ final class StatusMenu: NSObject, NSMenuDelegate {
 
     @objc private func openSettings() {
         showSettings()
+    }
+
+    @objc private func openHistory() {
+        showHistory()
     }
 }

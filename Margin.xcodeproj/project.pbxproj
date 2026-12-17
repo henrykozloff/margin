@@ -12,6 +12,7 @@
 		27B134E43F31C7474EE4D978 /* MarginController.swift in Sources */ = {isa = PBXBuildFile; fileRef = D6AB631FE8B6284C7394411C /* MarginController.swift */; };
 		2B5B0689557C4EF0964FC9CE /* presets.json in Resources */ = {isa = PBXBuildFile; fileRef = 7CDC2D2A37F06679FDA91928 /* presets.json */; };
 		40D47CBE6F2D6373504F7B98 /* DocumentService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 048133E891E45FBF5C592674 /* DocumentService.swift */; };
+		4723FA9BEC7CF84728BF2953 /* HistoryWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD52C2F4979E6C279AB40DD6 /* HistoryWindow.swift */; };
 		49A20700FEE9AF7977778F3A /* MarginKit in Frameworks */ = {isa = PBXBuildFile; productRef = BCD19D5F553119A74019A78C /* MarginKit */; };
 		4AD93BF4D7C9BB9C10DB8E1A /* StatusMenu.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4FD2F4C7E66D793DC1FCE2BC /* StatusMenu.swift */; };
 		50BDB8BF12CFDADC09970DC5 /* MarginPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6621270B265E3FA1B792B37C /* MarginPanel.swift */; };
@@ -61,6 +62,7 @@
 		AA4FFD5A6CCBEE67ACD1E4AB /* PreviewRenderer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PreviewRenderer.swift; sourceTree = "<group>"; };
 		AAA8ACE571E945ACCF3A694C /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		AC233280CCDA1FFE98905150 /* PanelController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PanelController.swift; sourceTree = "<group>"; };
+		AD52C2F4979E6C279AB40DD6 /* HistoryWindow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HistoryWindow.swift; sourceTree = "<group>"; };
 		B1CF7BB6A8DFC5754273DF32 /* PanelView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PanelView.swift; sourceTree = "<group>"; };
 		BA362CE846AB706F0D11D90D /* Margin.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Margin.entitlements; sourceTree = "<group>"; };
 		BEE1B27D6C3C2548467DFE43 /* AX.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AX.swift; sourceTree = "<group>"; };
@@ -143,6 +145,14 @@
 			name = Packages;
 			sourceTree = "<group>";
 		};
+		5DD47C13E74F1B6ACE6B92D7 /* History */ = {
+			isa = PBXGroup;
+			children = (
+				AD52C2F4979E6C279AB40DD6 /* HistoryWindow.swift */,
+			);
+			path = History;
+			sourceTree = "<group>";
+		};
 		61F7B1E4CC059925323A1C4F /* Resources */ = {
 			isa = PBXGroup;
 			children = (
@@ -164,6 +174,7 @@
 			children = (
 				C6E067E249AB08FF4E4D6F21 /* App */,
 				041465BAF4C6F9660DD5715D /* Documents */,
+				5DD47C13E74F1B6ACE6B92D7 /* History */,
 				90B3266B31120475A6768223 /* Notes */,
 				1FF1978F5B175B320401422F /* Onboarding */,
 				03D485EA14CA9C6D1C05BA18 /* Panel */,
@@ -312,6 +323,7 @@
 				88D36350E33F73C478C07ABF /* AppDelegate.swift in Sources */,
 				17278011B6EF2496238F3A1E /* DocumentLocator.swift in Sources */,
 				40D47CBE6F2D6373504F7B98 /* DocumentService.swift in Sources */,
+				4723FA9BEC7CF84728BF2953 /* HistoryWindow.swift in Sources */,
 				C55597597EA2192166270170 /* Hotkeys.swift in Sources */,
 				1F9A3EC75A5C0977A0D26666 /* Main.swift in Sources */,
 				27B134E43F31C7474EE4D978 /* MarginController.swift in Sources */,

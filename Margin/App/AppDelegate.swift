@@ -1,22 +1,27 @@
 import AppKit
+import MarginKit
 
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private var controller: MarginController!
     private var statusMenu: StatusMenu!
     private var settings: SettingsStore!
+    private var history: HistoryStore!
     private var welcome: WelcomeWindowController?
     private var apiKeyWindow: APIKeyWindowController?
     private var settingsWindow: SettingsWindowController?
+    private var historyWindow: HistoryWindowController?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         installEditMenu()
         settings = SettingsStore(presets: NoteService.bundledPresets())
-        controller = MarginController(notes: .live(settings: settings))
+        history = HistoryStore(url: HistoryStore.defaultURL)
+        controller = MarginController(notes: .live(settings: settings, history: history))
         statusMenu = StatusMenu(controller: controller,
                                 showWelcome: { [weak self] in self?.showWelcome() },
                                 showAPIKey: { [weak self] in self?.showAPIKey() },
-                                showSettings: { [weak self] in self?.showSettings() })
+                                showSettings: { [weak self] in self?.showSettings() },
+                                showHistory: { [weak self] in self?.showHistory() })
         controller.showWelcome = { [weak self] in self?.showWelcome() }
         controller.showAPIKey = { [weak self] in self?.showAPIKey() }
 
@@ -69,6 +74,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 onClose: { [weak self] in self?.settingsWindow = nil })
         }
         settingsWindow?.present()
+    }
+
+    /// Every note so far, by paper.
+    func showHistory() {
+        if historyWindow == nil {
+            historyWindow = HistoryWindowController(
+                history: history,
+                onClose: { [weak self] in self?.historyWindow = nil })
+        }
+        historyWindow?.present()
     }
 
     /// The window for pasting the Anthropic API key.

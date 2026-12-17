@@ -13,11 +13,14 @@ final class NoteService {
     /// Finds and reads the document a selection came from.
     let findDocument: @Sendable (Capture) async -> DocumentLookup
     let settings: SettingsStore
+    /// Where finished notes are kept.
+    let history: HistoryStore
 
-    init(settings: SettingsStore, provider: LLMProvider, apiKey: CachedSecret,
+    init(settings: SettingsStore, history: HistoryStore, provider: LLMProvider, apiKey: CachedSecret,
          checkKey: @escaping (String) async -> AnthropicProvider.KeyCheck,
          findDocument: @escaping @Sendable (Capture) async -> DocumentLookup) {
         self.settings = settings
+        self.history = history
         self.builder = PromptBuilder(presets: settings.presets)
         self.provider = provider
         self.apiKey = apiKey
@@ -35,10 +38,10 @@ final class NoteService {
     }
 
     /// The real thing: Claude through the Anthropic API, and the key from the login keychain.
-    static func live(settings: SettingsStore) -> NoteService {
+    static func live(settings: SettingsStore, history: HistoryStore) -> NoteService {
         let apiKey = CachedSecret(store: KeychainSecretStore.anthropicAPIKey)
         let provider = AnthropicProvider(apiKey: { apiKey.value() })
-        return NoteService(settings: settings, provider: provider, apiKey: apiKey,
+        return NoteService(settings: settings, history: history, provider: provider, apiKey: apiKey,
                            checkKey: { await provider.check(apiKey: $0) },
                            findDocument: DocumentService.live())
     }

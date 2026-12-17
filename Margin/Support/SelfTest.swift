@@ -172,6 +172,66 @@ enum SelfTest {
             check(!third.contains("Restaurants show the largest earnings gains"), "passages already sent aren't sent again", third)
         }
 
+        print("History")
+        do {
+            let folder = FileManager.default.temporaryDirectory.appendingPathComponent("margin-self-test-\(UUID().uuidString)")
+            defer { try? FileManager.default.removeItem(at: folder) }
+            let brief = await PaperLibrary(folder: folder).brief(forText: samplePaper, title: "Minimum Wages and Employment Across State Borders",
+                                                                 source: URL(fileURLWithPath: "/tmp/mw.pdf"))
+            let history = HistoryStore(url: folder.appendingPathComponent("History.store"))
+            let provider = ScriptedProvider([
+                .reply(["A note."]), .reply(["Restaurants."]),
+                .failure(.connection("offline")), .reply(["Teens."]),
+                .slow(["Never ", "quite ", "finished ", "this"]),
+                .refusal, .cutShort(["Half"]),
+            ])
+            let (model, session) = makeSession(builder: builder, provider: provider,
+                                               selection: "The EE is the difference in employment growth between the two sides",
+                                               document: .found(brief), history: history)
+            session.start()
+            check(history.entries.isEmpty, "nothing is kept before the note finishes")
+            await settle(model)
+            check(history.entries.count == 1, "a finished note is kept", "\(history.entries.count)")
+            let kept = history.entries.first
+            check(kept?.paper == HistoryEntry.Paper(title: "Minimum Wages and Employment Across State Borders", source: "/tmp/mw.pdf"),
+                  "with its paper", "\(String(describing: kept?.paper))")
+            check(kept?.selection == "The EE is the difference in employment growth between the two sides" && kept?.note == "A note."
+                  && kept?.styleName == "Plain English" && kept?.appName == "Preview", "and its highlight, note, style and app")
+
+            session.ask("Which industries gain?")
+            await settle(model)
+            session.ask("And teens?")
+            await settle(model)
+            check(model.exchanges.last?.state == .failed(LLMError.connection("offline").userMessage), "a follow-up can fail")
+            session.ask("And teens, again?")
+            await settle(model)
+            let updated = history.entries.first
+            check(history.entries.count == 1 && updated?.id == kept?.id, "follow-ups update the same note")
+            check(updated?.followUps.map(\.question) == ["Which industries gain?", "And teens, again?"]
+                  && updated?.followUps.map(\.answer) == ["Restaurants.", "Teens."],
+                  "answered follow-ups are kept, failed ones aren't", "\(String(describing: updated?.followUps))")
+
+            session.start()
+            try? await Task.sleep(for: .milliseconds(150))
+            session.cancel()
+            try? await Task.sleep(for: .milliseconds(300))
+            check(history.entries.count == 1, "a note closed halfway isn't kept")
+
+            session.start()
+            await settle(model)
+            check(history.entries.count == 1, "a declined note isn't kept")
+
+            session.start()
+            await settle(model)
+            check(history.entries.count == 2 && history.entries.first?.exchanges.first?.cutShort == true && history.entries.first?.id != kept?.id,
+                  "a cut-short note is kept as a new note, marked as cut short")
+
+            let reopened = HistoryStore(url: folder.appendingPathComponent("History.store"))
+            check(reopened.entries == history.entries, "history is still there after a restart")
+            let groups = HistoryIndex.groups(reopened.entries, matching: "teens")
+            check(groups.count == 1 && groups[0].entries.count == 1 && groups[0].total == 2, "and can be searched")
+        }
+
         print("Without a paper")
         do {
             let provider = ScriptedProvider([.reply(["A note."]), .reply(["A note."])])
@@ -256,8 +316,9 @@ enum SelfTest {
                                     selection: String = "We estimate the employment effect (EE).",
                                     document: DocumentLookup = .notFound,
                                     settings: SettingsStore? = nil,
+                                    history: HistoryStore? = nil,
                                     bundleID: String = "com.apple.Preview") -> (PanelModel, NoteSession) {
-        let service = NoteService(settings: settings ?? scratchSettings(builder.presets), provider: provider,
+        let service = NoteService(settings: settings ?? scratchSettings(builder.presets), history: history ?? HistoryStore(), provider: provider,
                                   apiKey: CachedSecret(store: InMemorySecretStore()),
                                   checkKey: { _ in .works },
                                   findDocument: { _ in document })

@@ -19,21 +19,59 @@ enum PreviewRenderer {
         settings.knownApps = ["com.apple.Preview": "Preview", "com.google.Chrome": "Google Chrome", "org.zotero.zotero": "Zotero"]
         settings.appStyles = ["org.zotero.zotero": "technical"]
 
-        let view = SettingsView(settings: settings, showAPIKey: {})
-            .frame(width: 560, height: 1500)
-            .environment(\.colorScheme, .light)
-        let hosting = NSHostingView(rootView: view)
-        hosting.frame = CGRect(x: 0, y: 0, width: 560, height: 1500)
+        renderWindow(SettingsView(settings: settings, showAPIKey: {}), size: CGSize(width: 560, height: 1100),
+                     to: URL(fileURLWithPath: args[flag + 1]))
+        UserDefaults().removePersistentDomain(forName: suite)
+        return true
+    }
+
+    /// `Margin --render-history <file.png> [dark]` draws the history window with sample notes, offscreen.
+    static func renderHistoryIfRequested() -> Bool {
+        let args = CommandLine.arguments
+        guard let flag = args.firstIndex(of: "--render-history"), flag + 1 < args.count else { return false }
+        _ = NSApplication.shared
+        let history = HistoryStore()
+        let borders = HistoryEntry.Paper(title: "Minimum Wages and Employment Across State Borders",
+                                         source: NSHomeDirectory() + "/Papers/dube-lester-reich-2010.pdf")
+        let resnet = HistoryEntry.Paper(title: "Deep Residual Learning for Image Recognition", source: "https://arxiv.org/pdf/1512.03385")
+        let now = Date()
+        let samples = [
+            HistoryEntry(createdAt: now.addingTimeInterval(-86_400 * 2), selection: "We reformulate the layers as learning residual functions with reference to the layer inputs.",
+                         appName: "Safari", paper: resnet, styleName: "Technical",
+                         exchanges: [.init(answer: "Instead of asking each block of layers to learn the whole mapping, they ask it to learn only the change it should make to its input. Deep networks train more easily that way.")]),
+            HistoryEntry(createdAt: now.addingTimeInterval(-3_600 * 5), selection: "We estimate the employment effect (EE) of the minimum wage using contiguous county pairs that straddle state borders.",
+                         appName: "Preview", paper: borders, styleName: "Plain English",
+                         exchanges: [.init(answer: "The authors compare neighboring counties on opposite sides of a state line. They share the same local economy, so the gap in jobs after one side raises its minimum wage is a fair estimate of what the higher wage did.")]),
+            HistoryEntry(createdAt: now.addingTimeInterval(-60 * 12), updatedAt: now.addingTimeInterval(-60 * 9),
+                         selection: "Restaurants show the largest earnings gains and no measurable job losses.",
+                         appName: "Preview", paper: borders, styleName: "Plain English",
+                         exchanges: [.init(answer: "Restaurant workers, who earn closest to the minimum, got the biggest raises, and restaurants didn't cut jobs to pay for them."),
+                                     .init(question: "How does this tie to the paper's main claim?",
+                                           answer: "It's the cleanest case for it: where the minimum wage bites hardest, pay rises and employment holds steady.")]),
+            HistoryEntry(createdAt: now.addingTimeInterval(-86_400 * 4), selection: "Inflation expectations remain well anchored.",
+                         appName: "Google Chrome", paper: nil, styleName: "Plain English",
+                         exchanges: [.init(answer: "People expect prices to keep rising at about the pace the central bank targets, even after a few bad months.")]),
+        ]
+        for entry in samples { history.save(entry) }
+        let dark = args.dropFirst(flag + 2).first == "dark"
+        renderWindow(HistoryView(history: history), size: CGSize(width: 880, height: 620),
+                     to: URL(fileURLWithPath: args[flag + 1]), appearance: dark ? .darkAqua : .aqua)
+        return true
+    }
+
+    /// Draws a SwiftUI view in an offscreen window, so windows can be checked without a screen.
+    private static func renderWindow(_ view: some View, size: CGSize, to url: URL, appearance: NSAppearance.Name = .aqua) {
+        let hosting = NSHostingView(rootView: view.frame(width: size.width, height: size.height))
+        hosting.frame = CGRect(origin: .zero, size: size)
         let window = NSWindow(contentRect: hosting.frame, styleMask: [.borderless], backing: .buffered, defer: false)
+        window.appearance = NSAppearance(named: appearance)
         window.contentView = hosting
         hosting.layoutSubtreeIfNeeded()
         RunLoop.main.run(until: Date().addingTimeInterval(0.5))
         if let rep = hosting.bitmapImageRepForCachingDisplay(in: hosting.bounds) {
             hosting.cacheDisplay(in: hosting.bounds, to: rep)
-            try? rep.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: args[flag + 1]))
+            try? rep.representation(using: .png, properties: [:])?.write(to: url)
         }
-        UserDefaults().removePersistentDomain(forName: suite)
-        return true
     }
 
     static func runIfRequested() -> Bool {

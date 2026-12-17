@@ -41,6 +41,10 @@ final class NoteSession {
     private var sentChunks: Set<Int> = []
     /// The passages each follow-up brought, to take back if the question is withdrawn.
     private var chunksByExchange: [UUID: Set<Int>] = [:]
+    /// This note's place in history, once its first reply has finished.
+    private(set) var historyID: UUID?
+    private var startedAt = Date()
+    private var styleName = ""
 
     init(service: NoteService, model: PanelModel) {
         self.service = service
@@ -56,6 +60,8 @@ final class NoteSession {
         brief = nil
         sentChunks = []
         chunksByExchange = [:]
+        historyID = nil
+        startedAt = Date()
         model.exchanges = [Exchange()]
         model.document = .looking
 
@@ -75,6 +81,7 @@ final class NoteSession {
         guard let model else { return }
         let builder = service.builder
         let options = service.options(forApp: model.capture?.bundleID)
+        styleName = builder.style(id: options.styleID, customStyles: options.customStyles).name
 
         var nearby: String?
         switch lookup {
@@ -216,6 +223,25 @@ final class NoteSession {
         // Keep what was shown in step with what will be sent back next time.
         model.exchanges[index].answer = reply.turn.text
         conversation?.record(reply.turn)
+        record()
+    }
+
+    /// Keeps the note and its answered follow-ups in history. Questions that failed or were declined are left out.
+    private func record() {
+        guard let model, let first = model.exchanges.first, first.state == .done || first.state == .cutShort else { return }
+        let answered = model.exchanges.filter { $0.state == .done || $0.state == .cutShort }
+        let id = historyID ?? UUID()
+        historyID = id
+        service.history.save(HistoryEntry(
+            id: id,
+            createdAt: startedAt,
+            updatedAt: Date(),
+            selection: model.selection,
+            appName: model.capture?.appName,
+            bundleID: model.capture?.bundleID,
+            paper: brief.map { HistoryEntry.Paper(title: $0.title, url: $0.source) },
+            styleName: styleName,
+            exchanges: answered.map { .init(question: $0.question, answer: $0.answer, cutShort: $0.state == .cutShort) }))
     }
 
     private func fail(at index: Int, _ error: LLMError) {
