@@ -28,6 +28,12 @@ struct PanelView: View {
                     Scrolling(follow: latestQuestion) {
                         VStack(alignment: .leading, spacing: 14) {
                             selectionQuote
+                            if case .none(let note) = model.document {
+                                Text(note)
+                                    .font(Theme.font(11.5))
+                                    .foregroundStyle(Theme.secondaryText)
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
                             ForEach(model.exchanges) { exchange in
                                 ExchangeView(exchange: exchange, actions: actions)
                                     .id(exchange.id)
@@ -68,12 +74,20 @@ struct PanelView: View {
         model.exchanges.count > 1 ? model.exchanges.last?.id : nil
     }
 
+    /// The paper's title once it's found, otherwise the app the text came from.
+    private var headerTitle: String {
+        if case .found(let title) = model.document { return title }
+        return model.sourceName ?? ""
+    }
+
     private var header: some View {
         HStack(spacing: 12) {
-            Text(model.sourceName ?? "")
+            Text(headerTitle)
                 .font(Theme.font(11.5))
                 .foregroundStyle(Theme.secondaryText)
                 .lineLimit(1)
+                .truncationMode(.tail)
+                .help(headerTitle)
             Spacer(minLength: 0)
             if model.isPinned {
                 TextButton("Close", action: actions.close)

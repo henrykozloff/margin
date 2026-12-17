@@ -8,9 +8,12 @@ let package = Package(
     products: [
         .library(name: "MarginKit", targets: ["MarginKit"])
     ],
+    dependencies: [
+        .package(path: "../PaperContext")
+    ],
     targets: [
-        .target(name: "MarginKit"),
-        .testTarget(name: "MarginKitTests", dependencies: ["MarginKit"])
+        .target(name: "MarginKit", dependencies: ["PaperContext"]),
+        .testTarget(name: "MarginKitTests", dependencies: ["MarginKit", "PaperContext"])
     ],
     swiftLanguageModes: [.v5]
 )

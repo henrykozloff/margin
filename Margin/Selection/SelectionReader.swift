@@ -15,6 +15,8 @@ struct Capture {
     let anchor: CGRect
     let appName: String?
     let bundleID: String?
+    /// The app the selection came from, to find its open document.
+    var processID: pid_t?
     let method: Method
 }
 
@@ -46,14 +48,14 @@ final class SelectionReader {
 
         if let text = ax.text, !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             return .selection(Capture(text: text, anchor: anchor, appName: app.localizedName,
-                                      bundleID: app.bundleIdentifier, method: .accessibility))
+                                      bundleID: app.bundleIdentifier, processID: pid, method: .accessibility))
         }
 
         await Keyboard.waitForModifiersReleased()
         let copier = ClipboardCopier { Keyboard.pressCommandC() }
         if let text = await copier.copySelection() {
             return .selection(Capture(text: text, anchor: anchor, appName: app.localizedName,
-                                      bundleID: app.bundleIdentifier, method: .copy))
+                                      bundleID: app.bundleIdentifier, processID: pid, method: .copy))
         }
         return .nothingSelected(anchor: anchor)
     }

@@ -4,6 +4,8 @@ How Margin gets the selected text, where to put the panel, and which document is
 
 Status: written from Apple, Electron and Chromium docs, forum reports, and known behavior. Items marked **verify** have not been tested on a real machine yet. Please update this file as milestones 1 and 4 confirm or correct things.
 
+Implemented in milestone 4 (`Margin/Documents/DocumentLocator.swift`), in this order: `AXDocument` on the focused window; `AXURL` on the web area (from the focused element up, else the first one in the window); for web pages that aren't PDFs, the page's whole text through `AXStartTextMarker`/`AXEndTextMarker` and `AXStringForTextMarkerRange` (**verify** in Safari and Chrome); AppleScript through `osascript` with a 3 second limit for Preview, Acrobat Pro, Safari and Chromium browsers; then the window title, matched against `~/Zotero/storage` for Zotero and looked up with Spotlight (`mdfind`) for anything else that names a `.pdf`. None of this has been run against the real apps yet.
+
 ## Summary
 
 | App | Bundle ID | AX selected text | Selection bounds | Document | Cmd+C fallback |

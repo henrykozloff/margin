@@ -10,13 +10,17 @@ final class NoteService {
     let apiKey: CachedSecret
     /// Checks a key before it is saved. Free: it only asks the API about the model.
     let checkKey: (String) async -> AnthropicProvider.KeyCheck
+    /// Finds and reads the document a selection came from.
+    let findDocument: @Sendable (Capture) async -> DocumentLookup
 
     init(builder: PromptBuilder, provider: LLMProvider, apiKey: CachedSecret,
-         checkKey: @escaping (String) async -> AnthropicProvider.KeyCheck) {
+         checkKey: @escaping (String) async -> AnthropicProvider.KeyCheck,
+         findDocument: @escaping @Sendable (Capture) async -> DocumentLookup) {
         self.builder = builder
         self.provider = provider
         self.apiKey = apiKey
         self.checkKey = checkKey
+        self.findDocument = findDocument
     }
 
     /// The real thing: presets from the app bundle, Claude through the Anthropic API,
@@ -29,7 +33,8 @@ final class NoteService {
         let apiKey = CachedSecret(store: KeychainSecretStore.anthropicAPIKey)
         let provider = AnthropicProvider(apiKey: { apiKey.value() })
         return NoteService(builder: PromptBuilder(presets: presets), provider: provider, apiKey: apiKey,
-                           checkKey: { await provider.check(apiKey: $0) })
+                           checkKey: { await provider.check(apiKey: $0) },
+                           findDocument: DocumentService.live())
     }
 
     /// The reader's choices, read fresh for each new panel.

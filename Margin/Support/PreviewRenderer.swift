@@ -62,6 +62,8 @@ enum PreviewRenderer {
             ("note-waiting", model(short, [exchange(.waiting)])),
             ("note-writing", model(short, [exchange(.writing, "The authors compare neighboring counties that sit on opposite sides")])),
             ("note-done", model(short, [exchange(.done, note)])),
+            ("note-with-paper", { let m = model(short, [exchange(.done, note)]); m.document = .found(title: "Minimum Wages and Employment Across State Borders: Evidence from Contiguous Counties"); return m }()),
+            ("note-no-document", { let m = model(short, source: "Chrome", [exchange(.writing, "The authors compare neighboring counties")]); m.document = .none("No document found. Explaining the selection alone."); return m }()),
             ("note-long", model(long, source: "Safari", [exchange(.done, longNote)])),
             ("note-pinned", model(short, pinned: true, [exchange(.done, note)])),
             ("note-cut-short", model(short, [exchange(.cutShort, "The authors compare neighboring counties that sit on opposite sides of a state line, and")])),

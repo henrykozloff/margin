@@ -9,7 +9,7 @@ A macOS menu bar app for reading. Highlight text in any app, press ⌥Space, and
 | 1. Menu bar app, hotkey, read the selection, panel showing it | Built. Needs a hands-on check with Accessibility switched on. |
 | 2. Streaming explanation | Built and tested against a fake server. Needs your API key for a real run. |
 | 3. Follow-up chat | Built. Needs your API key for a real run. |
-| 4. Paper context | Not started. The `PaperContext` package waits on its own branch. |
+| 4. Paper context | Built and self-tested with sample papers. Finding the document in each app needs a hands-on check (see `docs/app-notes.md`). |
 | 5. Settings and presets | Not started. The prompts are in `Presets/`. |
 | 6. History | Not started |
 | 7. Signed .dmg release | The workflow waits on its own branch. |
@@ -30,7 +30,20 @@ Notes come from Claude Opus 5.5 through the Anthropic API, streamed as they're w
 - **Refusals.** Opus 5.5's safety classifiers occasionally decline a request. Margin turns on Anthropic's server-side fallback, so when that happens another Claude model finishes the note instead, and the panel only says Claude declined if every model does.
 - **Caching.** The system prompt and the conversation are marked for prompt caching, so follow-up questions on the same highlight reread the earlier turns at the cached rate.
 - **Errors.** A busy or failing API is retried twice before any text shows; after that the panel says what went wrong and offers Try Again.
-- **Privacy.** Only the highlighted text (and, from milestone 4, parts of the open document) is sent, and only when you press the shortcut.
+- **Privacy.** Only the highlighted text and parts of the open document are sent, and only when you press the shortcut.
+
+## Paper context
+
+When you highlight text, Margin looks for the document it came from:
+
+- **Preview** and other document apps: the window's file, through Accessibility.
+- **Safari, Chrome, Arc, Brave, Edge**: the page's address. PDFs are downloaded once (arXiv abstract pages fetch the PDF), and ordinary web pages are read as they are on screen.
+- **Acrobat**: AppleScript for Acrobat Pro, the window title and Spotlight for Reader.
+- **Zotero**: the reader's title, matched against the PDFs in `~/Zotero/storage`.
+
+AppleScript is only a fallback, so the "Margin wants to control …" prompt only shows up for apps that don't say through Accessibility. Reading a PDF in Documents, Desktop or Downloads asks once for access to that folder.
+
+The paper's text is pulled out with PDFKit and cached (in `~/Library/Caches/com.hkozloff4.margin`), so each paper is read once. Every request then carries the paper's title, abstract and the abbreviations it defines ("Long Name (LN)"), with the passages around the highlight. Follow-up questions also get the passages that best match them, found with a local keyword search. The panel's header shows the paper's title. When there's no document, or it can't be read (a paywall, a scanned PDF), the panel says it's explaining the selection alone.
 
 The provider sits behind the `LLMProvider` protocol in MarginKit, so a local Ollama model can be added later without touching the panel.
 
@@ -48,7 +61,8 @@ Builds are signed with the Developer ID in `project.yml`, so macOS keeps the Acc
 ## Tests
 
 ```sh
-cd MarginKit && swift test
+(cd MarginKit && swift test)
+(cd PaperContext && swift test)
 ```
 
 The Anthropic client is tested against a fake server inside the test process (`StubServer`), so the tests never reach the network or spend anything: streaming, refusals, model fallbacks, retries, dropped connections and the exact request body.
@@ -69,5 +83,7 @@ build/Margin.app/Contents/MacOS/Margin --self-test
 
 - `Margin/` is the app: menu bar icon, hotkeys, reading the selection, the panel, the first run screen and the API key window. `Margin/Notes/` drives one panel's note.
 - `MarginKit/` holds the logic that doesn't need the app around it, with tests: where the panel goes, the Cmd+C fallback that puts your clipboard back afterwards, the streaming Anthropic client (`LLM/`), and prompt assembly from the presets (`Prompts/`).
+- `Margin/Documents/` finds the open document in each app.
+- `PaperContext/` splits a paper's text into passages, finds its abbreviations, title and abstract, and ranks passages for a question. MarginKit's `Documents/` reads PDFs, downloads and caches them.
 - `Presets/` holds the explanation styles, lengths and prompt text.
 - `docs/app-notes.md` covers how each app (Preview, Acrobat, Chrome, Safari, Zotero) exposes its selection and open document.

@@ -35,6 +35,12 @@ final class NoteSession {
     private weak var model: PanelModel?
     private var conversation: Conversation?
     private var task: Task<Void, Never>?
+    /// The paper, when one was found.
+    private(set) var brief: PaperBrief?
+    /// Passages of the paper already in the conversation, so follow-ups don't send them twice.
+    private var sentChunks: Set<Int> = []
+    /// The passages each follow-up brought, to take back if the question is withdrawn.
+    private var chunksByExchange: [UUID: Set<Int>] = [:]
 
     init(service: NoteService, model: PanelModel) {
         self.service = service
@@ -42,16 +48,52 @@ final class NoteSession {
     }
 
     /// Starts a new note for the model's selection, replacing anything before it.
+    /// Finds the paper first, so the note can use it.
     func start() {
         cancel()
         guard let model else { return }
-        let options = service.options
-        let builder = service.builder
-        conversation = Conversation(
-            system: builder.systemPrompt(document: nil, options: options),
-            effort: builder.effort(forLength: options.lengthID),
-            firstMessage: builder.explainMessage(selection: model.selection))
+        conversation = nil
+        brief = nil
+        sentChunks = []
+        chunksByExchange = [:]
         model.exchanges = [Exchange()]
+        model.document = .looking
+
+        guard let capture = model.capture else {
+            begin(with: .notFound)
+            return
+        }
+        let find = service.findDocument
+        task = Task { [weak self] in
+            let lookup = await find(capture)
+            guard !Task.isCancelled else { return }
+            self?.begin(with: lookup)
+        }
+    }
+
+    private func begin(with lookup: DocumentLookup) {
+        guard let model else { return }
+        let builder = service.builder
+        let options = service.options
+
+        var nearby: String?
+        switch lookup {
+        case .found(let found):
+            brief = found
+            let near = found.nearby(model.selection)
+            nearby = near.text
+            sentChunks = near.chunks
+            model.document = .found(title: found.title)
+        case .notFound:
+            model.document = .none(builder.panelNote(document: nil))
+        case .noText:
+            model.document = .none("This document has no text Margin can read. Explaining the selection alone.")
+        }
+
+        conversation = Conversation(
+            system: builder.systemPrompt(document: brief?.context, options: options),
+            effort: builder.effort(forLength: options.lengthID),
+            firstMessage: builder.explainMessage(selection: model.selection, nearby: nearby))
         send()
     }
 
@@ -64,19 +106,37 @@ final class NoteSession {
         if let last = model.exchanges.last, model.exchanges.count > 1 {
             switch last.state {
             case .failed, .needsKey:
-                conversation?.withdrawLastQuestion()
+                withdraw(last)
                 model.exchanges.removeLast()
             default:
                 break
             }
         }
 
-        let builder = service.builder
-        conversation?.ask(builder.followUpMessage(question: question), followUpRules: builder.followUpInstruction)
         var exchange = Exchange()
         exchange.question = question
+
+        // Passages of the paper that match the question go in front of it.
+        var passages: [String] = []
+        if let brief {
+            let found = brief.passages(for: question, excluding: sentChunks)
+            passages = found.texts
+            sentChunks.formUnion(found.chunks)
+            chunksByExchange[exchange.id] = found.chunks
+        }
+
+        let builder = service.builder
+        conversation?.ask(builder.followUpMessage(question: question, passages: passages), followUpRules: builder.followUpInstruction)
         model.exchanges.append(exchange)
         send()
+    }
+
+    /// Takes a follow-up back out of the conversation, with any passages it brought.
+    private func withdraw(_ exchange: Exchange) {
+        conversation?.withdrawLastQuestion()
+        if let chunks = chunksByExchange.removeValue(forKey: exchange.id) {
+            sentChunks.subtract(chunks)
+        }
     }
 
     /// Sends the last exchange again, after an error or once a key has been added.
@@ -143,7 +203,7 @@ final class NoteSession {
         case .refusal:
             model.exchanges[index].answer = ""
             model.exchanges[index].state = .declined
-            if index > 0 { conversation?.withdrawLastQuestion() }
+            if index > 0 { withdraw(model.exchanges[index]) }
             return
         case _ where reply.turn.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty:
             model.exchanges[index].state = .failed("Claude's reply came back empty. Try again.")

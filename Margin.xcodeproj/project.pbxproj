@@ -7,9 +7,11 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		17278011B6EF2496238F3A1E /* DocumentLocator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 89405AB3FA3F3D377563E82C /* DocumentLocator.swift */; };
 		1F9A3EC75A5C0977A0D26666 /* Main.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE393E925FCB35E1B2283B44 /* Main.swift */; };
 		27B134E43F31C7474EE4D978 /* MarginController.swift in Sources */ = {isa = PBXBuildFile; fileRef = D6AB631FE8B6284C7394411C /* MarginController.swift */; };
 		2B5B0689557C4EF0964FC9CE /* presets.json in Resources */ = {isa = PBXBuildFile; fileRef = 7CDC2D2A37F06679FDA91928 /* presets.json */; };
+		40D47CBE6F2D6373504F7B98 /* DocumentService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 048133E891E45FBF5C592674 /* DocumentService.swift */; };
 		49A20700FEE9AF7977778F3A /* MarginKit in Frameworks */ = {isa = PBXBuildFile; productRef = BCD19D5F553119A74019A78C /* MarginKit */; };
 		4AD93BF4D7C9BB9C10DB8E1A /* StatusMenu.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4FD2F4C7E66D793DC1FCE2BC /* StatusMenu.swift */; };
 		50BDB8BF12CFDADC09970DC5 /* MarginPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6621270B265E3FA1B792B37C /* MarginPanel.swift */; };
@@ -35,6 +37,7 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
+		048133E891E45FBF5C592674 /* DocumentService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DocumentService.swift; sourceTree = "<group>"; };
 		1106D45CAEA8008EA16A5AEB /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
 		15D651C6A1ADBDD45BC9F85C /* Margin.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Margin.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		25DA6A101CABEC2A8D0F1C8D /* PanelManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PanelManager.swift; sourceTree = "<group>"; };
@@ -46,6 +49,7 @@
 		78E6B57D8E691CAFB9B4633A /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		7CDC2D2A37F06679FDA91928 /* presets.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = presets.json; sourceTree = "<group>"; };
 		7F5B2E316FCAF0EF071654A8 /* WelcomeWindow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WelcomeWindow.swift; sourceTree = "<group>"; };
+		89405AB3FA3F3D377563E82C /* DocumentLocator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DocumentLocator.swift; sourceTree = "<group>"; };
 		8B480729442568C90F949BA9 /* SelectionReader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SelectionReader.swift; sourceTree = "<group>"; };
 		8BA1B72D1EA018E58837F65E /* APIKeyWindow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = APIKeyWindow.swift; sourceTree = "<group>"; };
 		93128B5D7439C6406C0446B1 /* Hotkeys.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Hotkeys.swift; sourceTree = "<group>"; };
@@ -87,6 +91,15 @@
 				B1CF7BB6A8DFC5754273DF32 /* PanelView.swift */,
 			);
 			path = Panel;
+			sourceTree = "<group>";
+		};
+		041465BAF4C6F9660DD5715D /* Documents */ = {
+			isa = PBXGroup;
+			children = (
+				89405AB3FA3F3D377563E82C /* DocumentLocator.swift */,
+				048133E891E45FBF5C592674 /* DocumentService.swift */,
+			);
+			path = Documents;
 			sourceTree = "<group>";
 		};
 		16A127491B2EE51223ED291B = {
@@ -146,6 +159,7 @@
 			isa = PBXGroup;
 			children = (
 				C6E067E249AB08FF4E4D6F21 /* App */,
+				041465BAF4C6F9660DD5715D /* Documents */,
 				90B3266B31120475A6768223 /* Notes */,
 				1FF1978F5B175B320401422F /* Onboarding */,
 				03D485EA14CA9C6D1C05BA18 /* Panel */,
@@ -282,6 +296,8 @@
 				D9304436DFCD89B40A2AA572 /* Accessibility.swift in Sources */,
 				74A4EE367AB5F977E08EF84F /* AccessibilityNudger.swift in Sources */,
 				88D36350E33F73C478C07ABF /* AppDelegate.swift in Sources */,
+				17278011B6EF2496238F3A1E /* DocumentLocator.swift in Sources */,
+				40D47CBE6F2D6373504F7B98 /* DocumentService.swift in Sources */,
 				C55597597EA2192166270170 /* Hotkeys.swift in Sources */,
 				1F9A3EC75A5C0977A0D26666 /* Main.swift in Sources */,
 				27B134E43F31C7474EE4D978 /* MarginController.swift in Sources */,

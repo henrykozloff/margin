@@ -136,6 +136,79 @@ enum SelfTest {
             check(model.exchanges[0].answer == shown, "nothing arrives after the panel closes", "\(shown) → \(model.exchanges[0].answer)")
         }
 
+        print("With the paper as context")
+        do {
+            let folder = FileManager.default.temporaryDirectory.appendingPathComponent("margin-self-test-\(UUID().uuidString)")
+            defer { try? FileManager.default.removeItem(at: folder) }
+            let brief = await PaperLibrary(folder: folder).brief(forText: samplePaper, title: "Minimum Wages and Employment Across State Borders",
+                                                                 source: URL(fileURLWithPath: "/tmp/mw.pdf"))
+            let provider = ScriptedProvider([.reply(["A note."]), .reply(["Restaurants."]), .reply(["Again."])])
+            let (model, session) = makeSession(builder: builder, provider: provider,
+                                               selection: "The EE is the difference in employment growth between the two sides",
+                                               document: .found(brief))
+            session.start()
+            check(model.document == .looking, "the panel looks for the paper first")
+            await settle(model)
+            check(model.document == .found(title: "Minimum Wages and Employment Across State Borders"), "the header shows the paper's title")
+            let first = provider.requests[0]
+            check(first.system.contains("Minimum Wages and Employment Across State Borders"), "the system prompt names the paper")
+            check(first.system.contains("EE: employment effect") && first.system.contains("MW: minimum wage"), "and lists its abbreviations")
+            check(first.system.contains("We estimate the employment effect"), "and carries the abstract")
+            check(!first.system.contains(presets.system.noDocument), "and doesn't claim there's no document")
+            check(first.turns[0].text.contains("<nearby_text>") && first.turns[0].text.contains("The EE is the difference"),
+                  "the note gets the text around the highlight")
+
+            session.ask("Which industries show earnings gains?")
+            await settle(model)
+            let second = provider.requests[1].turns
+            let question = second[second.count - 2].text
+            check(question.contains("<relevant_passages>"), "a follow-up brings matching passages", question)
+            check(question.hasSuffix("Which industries show earnings gains?"), "with the question after them")
+            check(second[0].text == first.turns[0].text, "the first message goes back unchanged")
+
+            session.ask("Which industries show earnings gains?")
+            await settle(model)
+            let third = provider.requests[2].turns.last { $0.role == .user }?.text ?? ""
+            check(!third.contains("Restaurants show the largest earnings gains"), "passages already sent aren't sent again", third)
+        }
+
+        print("Without a paper")
+        do {
+            let provider = ScriptedProvider([.reply(["A note."]), .reply(["A note."])])
+            let (model, session) = makeSession(builder: builder, provider: provider, document: .notFound)
+            session.start()
+            await settle(model)
+            check(model.document == .none(builder.panelNote(document: nil)), "the panel says it's explaining the selection alone")
+            check(provider.requests[0].system.contains(presets.system.noDocument), "and so does the prompt")
+            check(!provider.requests[0].turns[0].text.contains("<nearby_text>"), "with no nearby text")
+
+            let (scanned, scannedSession) = makeSession(builder: builder, provider: provider, document: .noText(title: "Scan"))
+            scannedSession.start()
+            await settle(scanned)
+            check(scanned.document == .none("This document has no text Margin can read. Explaining the selection alone."),
+                  "a scanned PDF says it has no text")
+        }
+
+        print("Finding documents by window title")
+        do {
+            check(DocumentLocator.pdfFileName(in: "Smith 2020 - Minimum wages.pdf - Adobe Acrobat Reader (64-bit)") == "Smith 2020 - Minimum wages.pdf",
+                  "Acrobat Reader's title names the file")
+            check(DocumentLocator.pdfFileName(in: "Inbox (3) - Mail") == nil, "a title without a PDF names none")
+
+            let storage = FileManager.default.temporaryDirectory.appendingPathComponent("margin-zotero-\(UUID().uuidString)")
+            defer { try? FileManager.default.removeItem(at: storage) }
+            let wanted = storage.appendingPathComponent("ABCD1234/Dube et al. - 2010 - Minimum Wage Effects Across State Borders.pdf")
+            let other = storage.appendingPathComponent("EFGH5678/Card and Krueger - 1994 - Minimum Wages and Employment.pdf")
+            for file in [wanted, other] {
+                try? FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+                FileManager.default.createFile(atPath: file.path, contents: Data("%PDF-1.4".utf8))
+            }
+            let lookup = ZoteroLookup(storage: storage)
+            let match = await lookup.pdf(matchingTitle: "Minimum Wage Effects Across State Borders - Zotero")
+            check(match?.lastPathComponent == wanted.lastPathComponent, "Zotero's reader title finds its attachment", match?.path ?? "nil")
+            check(await lookup.pdf(matchingTitle: "Deep Residual Learning for Image Recognition") == nil, "an unrelated title finds nothing")
+        }
+
         print("A detailed note")
         do {
             UserDefaults.standard.set("detailed", forKey: DefaultsKey.lengthID)
@@ -150,14 +223,32 @@ enum SelfTest {
         return failures
     }
 
-    private static func makeSession(builder: PromptBuilder, provider: ScriptedProvider) -> (PanelModel, NoteSession) {
+    private static func makeSession(builder: PromptBuilder, provider: ScriptedProvider,
+                                    selection: String = "We estimate the employment effect (EE).",
+                                    document: DocumentLookup = .notFound) -> (PanelModel, NoteSession) {
         let service = NoteService(builder: builder, provider: provider,
                                   apiKey: CachedSecret(store: InMemorySecretStore()),
-                                  checkKey: { _ in .works })
+                                  checkKey: { _ in .works },
+                                  findDocument: { _ in document })
         let model = PanelModel()
-        model.load(Capture(text: "We estimate the employment effect (EE).", anchor: .zero, appName: "Preview",
-                           bundleID: "com.apple.Preview", method: .accessibility))
+        model.load(Capture(text: selection, anchor: .zero, appName: "Preview",
+                           bundleID: "com.apple.Preview", processID: 1, method: .accessibility))
         return (model, NoteSession(service: service, model: model))
+    }
+
+    /// A short paper, long enough that the results section isn't next to the method.
+    static var samplePaper: String {
+        let filler = (1...3).map { index in
+            "Appendix note \(index). " + String(repeating: "County characteristics such as population density, commuting patterns and local prices are summarized here for the robustness checks. ", count: 12)
+        }
+        return ([
+            "Minimum Wages and Employment Across State Borders",
+            "Abstract\nWe estimate the employment effect (EE) of the minimum wage (MW) using contiguous county pairs that straddle state borders. Our estimates show small effects on teen employment and earnings.",
+            "1 Introduction\nThe debate over the minimum wage turns on whether higher wage floors cost jobs. Earlier studies compared states with different policies, but states differ in many ways. We compare neighboring counties instead, because they share local labor market shocks.",
+            "2 Data and Method\nOur sample covers every county pair along a state border from 1990 to 2016. The EE is the difference in employment growth between the two sides after one side raises its MW. Table 2 reports the estimates by sector.",
+        ] + filler + [
+            "3 Results\nRestaurants show the largest earnings gains and no measurable job losses. The estimates are robust to dropping pairs with large commuting flows.",
+        ]).joined(separator: "\n\n")
     }
 
     /// Waits until no answer is still coming.
