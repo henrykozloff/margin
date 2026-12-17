@@ -1,0 +1,68 @@
+import AppKit
+import KeyboardShortcuts
+
+/// Ties the pieces together: the hotkeys, reading the selection and showing the panel.
+@MainActor
+final class MarginController {
+    /// When off, the explain hotkey is released so Option+Space types normally again.
+    private(set) var isOn: Bool {
+        didSet {
+            UserDefaults.standard.set(isOn, forKey: DefaultsKey.isOn)
+            applyOnState()
+            onStateChange?()
+        }
+    }
+
+    var onStateChange: (() -> Void)?
+    var showWelcome: (() -> Void)?
+
+    private let reader = SelectionReader()
+    private let panels = PanelManager()
+    private let nudger = AccessibilityNudger()
+    private var isCapturing = false
+
+    init() {
+        isOn = UserDefaults.standard.object(forKey: DefaultsKey.isOn) as? Bool ?? true
+        KeyboardShortcuts.onKeyDown(for: .explainSelection) { [weak self] in
+            self?.explainSelection()
+        }
+        KeyboardShortcuts.onKeyDown(for: .toggleMargin) { [weak self] in
+            self?.toggle()
+        }
+        panels.onOpenAccessibilitySettings = { [weak self] in self?.showWelcome?() }
+        applyOnState()
+    }
+
+    func toggle() {
+        isOn.toggle()
+    }
+
+    func explainSelection() {
+        guard isOn, !isCapturing else { return }
+        guard Accessibility.isTrusted else {
+            panels.showMessage(.needsAccess, near: SelectionReader.mouseAnchor())
+            return
+        }
+
+        isCapturing = true
+        Task {
+            defer { isCapturing = false }
+            switch await reader.capture() {
+            case .selection(let capture):
+                panels.show(capture)
+            case .nothingSelected(let anchor):
+                panels.showMessage(.nothingSelected, near: anchor)
+            }
+        }
+    }
+
+    private func applyOnState() {
+        if isOn {
+            KeyboardShortcuts.enable(.explainSelection)
+        } else {
+            KeyboardShortcuts.disable(.explainSelection)
+            panels.closeActive()
+        }
+        nudger.isActive = isOn
+    }
+}
