@@ -1,5 +1,6 @@
 #if DEBUG
 import AppKit
+import MarginKit
 import SwiftUI
 
 /// Debug builds only. `Margin --render-previews <folder>` draws the panel's main states
@@ -26,16 +27,31 @@ enum PreviewRenderer {
         return true
     }
 
+    private enum LLMErrorSamples {
+        static let overloaded = LLMError.api(APIFailure(status: 529, type: "overloaded_error")).userMessage
+    }
+
     static func samples() -> [(String, PanelModel)] {
-        func model(_ text: String, source: String = "Preview", pinned: Bool = false) -> PanelModel {
+        func model(_ text: String, source: String = "Preview", pinned: Bool = false,
+                   _ exchanges: [Exchange] = []) -> PanelModel {
             let m = PanelModel()
             m.selection = text
             m.sourceName = source
             m.isPinned = pinned
+            m.exchanges = exchanges
             return m
+        }
+        func exchange(_ state: Exchange.State, _ answer: String = "", question: String? = nil) -> Exchange {
+            var e = Exchange()
+            e.question = question
+            e.answer = answer
+            e.state = state
+            return e
         }
         let short = "We estimate the employment effect (EE) of the minimum wage using contiguous county pairs that straddle state borders."
         let long = Array(repeating: "Our identification strategy compares adjacent counties across state lines, which share local labor market shocks but face different minimum wages. ", count: 9).joined()
+        let note = "The authors compare neighboring counties that sit on opposite sides of a state line. They share the same local economy, so when one side's minimum wage rises and the other's doesn't, the gap in jobs afterward is a fair estimate of what the higher wage did. EE is the paper's shorthand for that gap."
+        let longNote = Array(repeating: note, count: 3).joined(separator: "\n\n")
 
         let nothing = PanelModel()
         nothing.load(.nothingSelected)
@@ -43,9 +59,15 @@ enum PreviewRenderer {
         access.load(.needsAccess)
 
         return [
-            ("selection", model(short)),
-            ("selection-long", model(long, source: "Safari")),
-            ("pinned", model(short, pinned: true)),
+            ("note-waiting", model(short, [exchange(.waiting)])),
+            ("note-writing", model(short, [exchange(.writing, "The authors compare neighboring counties that sit on opposite sides")])),
+            ("note-done", model(short, [exchange(.done, note)])),
+            ("note-long", model(long, source: "Safari", [exchange(.done, longNote)])),
+            ("note-pinned", model(short, pinned: true, [exchange(.done, note)])),
+            ("note-cut-short", model(short, [exchange(.cutShort, "The authors compare neighboring counties that sit on opposite sides of a state line, and")])),
+            ("needs-key", model(short, [exchange(.needsKey)])),
+            ("failed", model(short, [exchange(.failed(LLMErrorSamples.overloaded))])),
+            ("declined", model(short, [exchange(.declined)])),
             ("nothing-selected", nothing),
             ("needs-access", access),
         ]

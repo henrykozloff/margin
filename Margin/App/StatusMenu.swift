@@ -7,10 +7,12 @@ final class StatusMenu: NSObject, NSMenuDelegate {
     private let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
     private let controller: MarginController
     private let showWelcome: () -> Void
+    private let showAPIKey: () -> Void
 
-    init(controller: MarginController, showWelcome: @escaping () -> Void) {
+    init(controller: MarginController, showWelcome: @escaping () -> Void, showAPIKey: @escaping () -> Void) {
         self.controller = controller
         self.showWelcome = showWelcome
+        self.showAPIKey = showAPIKey
         super.init()
 
         let image = NSImage(named: "MenuBarIcon")
@@ -55,8 +57,13 @@ final class StatusMenu: NSObject, NSMenuDelegate {
             let access = NSMenuItem(title: "Turn On Accessibility Access…", action: #selector(openWelcome), keyEquivalent: "")
             access.target = self
             menu.addItem(access)
-            menu.addItem(.separator())
         }
+
+        let key = NSMenuItem(title: controller.notes.apiKey.isSet ? "API Key…" : "Add API Key…",
+                             action: #selector(openAPIKey), keyEquivalent: "")
+        key.target = self
+        menu.addItem(key)
+        menu.addItem(.separator())
 
         let quit = NSMenuItem(title: "Quit Margin", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         menu.addItem(quit)
@@ -75,5 +82,9 @@ final class StatusMenu: NSObject, NSMenuDelegate {
 
     @objc private func openWelcome() {
         showWelcome()
+    }
+
+    @objc private func openAPIKey() {
+        showAPIKey()
     }
 }

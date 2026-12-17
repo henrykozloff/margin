@@ -7,19 +7,25 @@ import SwiftUI
 final class PanelController {
     let model = PanelModel()
     let window = MarginPanel()
+    private let note: NoteSession
 
     var onTogglePin: (() -> Void)?
     var onClose: (() -> Void)?
     var onOpenAccessibility: (() -> Void)?
+    var onAddAPIKey: (() -> Void)?
 
     private var hosting: NSHostingView<PanelView>!
     private var dragStart: (mouse: CGPoint, origin: CGPoint)?
 
-    init() {
+    init(service: NoteService) {
+        note = NoteSession(service: service, model: model)
+
         var actions = PanelActions()
         actions.togglePin = { [weak self] in self?.onTogglePin?() }
         actions.close = { [weak self] in self?.onClose?() }
         actions.openAccessibility = { [weak self] in self?.onOpenAccessibility?() }
+        actions.addAPIKey = { [weak self] in self?.onAddAPIKey?() }
+        actions.retry = { [weak self] in self?.note.retry() }
         actions.sizeChanged = { [weak self] size in self?.fit(height: size.height) }
         actions.drag = { [weak self] in self?.drag() }
         actions.endDrag = { [weak self] in self?.dragStart = nil }
@@ -49,7 +55,22 @@ final class PanelController {
     }
 
     func close() {
+        note.cancel()
         window.orderOut(nil)
+    }
+
+    /// Starts writing the note for the selection the model holds.
+    func startNote() {
+        note.start()
+    }
+
+    func stopNote() {
+        note.cancel()
+    }
+
+    /// Picks the note up again once an API key has been saved.
+    func apiKeyChanged() {
+        note.retryIfWaitingForKey()
     }
 
     /// Keeps the top edge still while the content grows or shrinks.

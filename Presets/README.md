@@ -14,7 +14,7 @@ The prompts behind Margin's explanation panel. Everything lives in `presets.json
 
 `lengths` holds One line, Short and Detailed, each with a word target and a suggested `maxTokens` cap.
 
-`system.followUp` is appended once the reader starts asking follow-up questions. It lifts the length limit for those answers and asks the model to flag anything that comes from general knowledge rather than the paper.
+`system.followUp` is added once the reader starts asking follow-up questions. It lifts the length limit for those answers and asks the model to flag anything that comes from general knowledge rather than the paper.
 
 `user` holds the message templates. Nearby paragraphs and the highlight go in the user message because they change with every selection.
 
@@ -27,9 +27,10 @@ The system prompt is the blocks below, joined with a blank line, in this order:
 3. `document`, or `noDocument`
 4. the chosen style
 5. the chosen length
-6. `followUp` (only on follow-up turns)
 
 The order puts the parts that change least at the top. The paper block stays the same for every highlight in a paper, so it can be cached with prompt caching, and switching style or length only changes the tail.
+
+The app never changes a panel's system prompt once its note is written, because Claude's earlier replies (and their cached prefix) are only valid against the exact conversation that produced them. So `followUp` is not appended to the system prompt. It goes in once, as a system message right after the reader's first follow-up question, and stays in the conversation from then on. `preview.py` still shows it appended, which reads the same.
 
 The first user message is `user.explain`: optional `<nearby_text>`, then `<highlight>`. Follow-ups are plain user turns, with `<relevant_passages>` in front when the chunk search finds something.
 

@@ -5,6 +5,8 @@ struct PanelActions {
     var togglePin: () -> Void = {}
     var close: () -> Void = {}
     var openAccessibility: () -> Void = {}
+    var addAPIKey: () -> Void = {}
+    var retry: () -> Void = {}
     var sizeChanged: (CGSize) -> Void = { _ in }
     var drag: () -> Void = {}
     var endDrag: () -> Void = {}
@@ -23,8 +25,13 @@ struct PanelView: View {
                 header
                 MaxHeight(Theme.maxBodyHeight) {
                     Scrolling {
-                        selectionQuote
-                            .frame(maxWidth: .infinity, alignment: .leading)
+                        VStack(alignment: .leading, spacing: 12) {
+                            selectionQuote
+                            ForEach(model.exchanges) { exchange in
+                                ExchangeView(exchange: exchange, actions: actions)
+                            }
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
                     }
                 }
             }
@@ -65,15 +72,18 @@ struct PanelView: View {
         }
     }
 
-    /// The highlighted text, set off by a thin highlighter rule.
+    /// The highlighted text, quieter than the note and set off by a thin highlighter rule.
     private var selectionQuote: some View {
         HStack(alignment: .top, spacing: 9) {
             Rectangle()
                 .fill(Theme.highlighter)
                 .frame(width: 2)
             Text(model.selection)
-                .lineSpacing(3)
-                .textSelection(.enabled)
+                .font(Theme.font(12.5))
+                .foregroundStyle(Theme.secondaryText)
+                .lineSpacing(2)
+                .lineLimit(4)
+                .truncationMode(.tail)
                 .fixedSize(horizontal: false, vertical: true)
         }
     }
@@ -91,6 +101,87 @@ struct PanelView: View {
                 TextButton("Turn it on", action: actions.openAccessibility)
             }
         }
+    }
+}
+
+/// One answer: the note itself, or a follow-up question and its answer.
+struct ExchangeView: View {
+    let exchange: Exchange
+    let actions: PanelActions
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            if let question = exchange.question {
+                Text(question)
+                    .foregroundStyle(Theme.secondaryText)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            answer
+        }
+    }
+
+    @ViewBuilder
+    private var answer: some View {
+        switch exchange.state {
+        case .waiting:
+            WritingDots()
+        case .writing, .done:
+            note(exchange.answer)
+        case .cutShort:
+            note(exchange.answer)
+            aside("The note was cut short.")
+        case .declined:
+            aside("Claude declined to write about this.")
+        case .needsKey:
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Add your Anthropic API key to get notes.")
+                    .fixedSize(horizontal: false, vertical: true)
+                TextButton("Add API Key…", action: actions.addAPIKey)
+            }
+        case .failed(let message):
+            if !exchange.answer.isEmpty {
+                note(exchange.answer)
+            }
+            VStack(alignment: .leading, spacing: 8) {
+                aside(message)
+                TextButton("Try Again", action: actions.retry)
+            }
+        }
+    }
+
+    private func note(_ text: String) -> some View {
+        Text(text)
+            .lineSpacing(3)
+            .textSelection(.enabled)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private func aside(_ text: String) -> some View {
+        Text(text)
+            .font(Theme.font(12.5))
+            .foregroundStyle(Theme.secondaryText)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+/// Three quiet dots while Claude thinks.
+struct WritingDots: View {
+    private let step = 0.35
+
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: step)) { context in
+            let lit = Int(context.date.timeIntervalSinceReferenceDate / step) % 3
+            HStack(spacing: 5) {
+                ForEach(0..<3, id: \.self) { index in
+                    Circle()
+                        .fill(Theme.secondaryText)
+                        .frame(width: 4, height: 4)
+                        .opacity(index == lit ? 1 : 0.35)
+                }
+            }
+            .frame(height: 18)
+        }
+        .accessibilityLabel("Writing the note")
     }
 }
 
@@ -142,7 +233,10 @@ struct Scrolling<Content: View>: View {
 
     var body: some View {
         if isPreview {
-            content.clipped()
+            // Fill the height MaxHeight gives, then cut off what doesn't fit.
+            content
+                .frame(maxHeight: .infinity, alignment: .top)
+                .clipped()
         } else {
             ScrollView { content }
         }

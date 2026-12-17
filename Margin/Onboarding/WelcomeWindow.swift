@@ -3,15 +3,16 @@ import Combine
 import KeyboardShortcuts
 import SwiftUI
 
-/// The first run screen: what Margin does, and a button to turn on Accessibility access.
+/// The first run screen: what Margin does, a button to turn on Accessibility access,
+/// and one to add the Anthropic API key.
 @MainActor
 final class WelcomeWindowController: NSObject, NSWindowDelegate {
     private let window: NSWindow
     private let onDone: () -> Void
 
-    init(onDone: @escaping () -> Void) {
+    init(showAPIKey: @escaping () -> Void, hasAPIKey: @escaping () -> Bool, onDone: @escaping () -> Void) {
         self.onDone = onDone
-        window = NSWindow(contentRect: CGRect(x: 0, y: 0, width: 460, height: 320),
+        window = NSWindow(contentRect: CGRect(x: 0, y: 0, width: 460, height: 380),
                           styleMask: [.titled, .closable, .fullSizeContentView],
                           backing: .buffered, defer: false)
         super.init()
@@ -21,7 +22,10 @@ final class WelcomeWindowController: NSObject, NSWindowDelegate {
         window.isReleasedWhenClosed = false
         window.backgroundColor = NSColor(Theme.background)
         window.delegate = self
-        window.contentView = NSHostingView(rootView: WelcomeView(done: { [weak self] in self?.window.close() }))
+        window.contentView = NSHostingView(rootView: WelcomeView(
+            showAPIKey: showAPIKey,
+            hasAPIKey: hasAPIKey,
+            done: { [weak self] in self?.window.close() }))
     }
 
     func present() {
@@ -36,8 +40,11 @@ final class WelcomeWindowController: NSObject, NSWindowDelegate {
 }
 
 struct WelcomeView: View {
+    let showAPIKey: () -> Void
+    let hasAPIKey: () -> Bool
     let done: () -> Void
     @State private var isTrusted = Accessibility.isTrusted
+    @State private var keySaved = false
     private let poll = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
 
     var body: some View {
@@ -55,18 +62,32 @@ struct WelcomeView: View {
             Spacer(minLength: 4)
 
             if isTrusted {
-                Text("Access is on. Try it now: highlight a sentence anywhere and press \(shortcut).")
-                    .fixedSize(horizontal: false, vertical: true)
-                Button("Done", action: done)
-                    .keyboardShortcut(.defaultAction)
+                Text("Accessibility access is on.")
+                    .foregroundStyle(Theme.secondaryText)
             } else {
                 Button("Open Accessibility Settings") {
                     Accessibility.requestAccess()
                 }
-                .keyboardShortcut(.defaultAction)
+                .keyboardShortcut(keySaved ? nil : .defaultAction)
                 Text("Switch Margin on in the list. This window notices on its own.")
                     .font(Theme.font(12))
                     .foregroundStyle(Theme.secondaryText)
+            }
+
+            Text("The notes are written by Claude, using your own Anthropic API key.")
+                .fixedSize(horizontal: false, vertical: true)
+            if keySaved {
+                Text("Your API key is saved.")
+                    .foregroundStyle(Theme.secondaryText)
+            } else {
+                Button("Add API Key…", action: showAPIKey)
+            }
+
+            if isTrusted && keySaved {
+                Text("All set. Highlight a sentence anywhere and press \(shortcut).")
+                    .fixedSize(horizontal: false, vertical: true)
+                Button("Done", action: done)
+                    .keyboardShortcut(.defaultAction)
             }
         }
         .font(Theme.font(14))
@@ -75,8 +96,12 @@ struct WelcomeView: View {
         .padding(.top, 8)
         .frame(width: 460, alignment: .leading)
         .preferredColorScheme(.dark)
+        .onAppear {
+            keySaved = hasAPIKey()
+        }
         .onReceive(poll) { _ in
             isTrusted = Accessibility.isTrusted
+            keySaved = hasAPIKey()
         }
     }
 

@@ -36,6 +36,9 @@ targets:
     platform: macOS
     sources:
       - path: Margin
+      # The prompt presets. MarginKit's tests read the same file.
+      - path: Presets/presets.json
+        buildPhase: resources
     info:
       path: Margin/Info.plist
       properties:

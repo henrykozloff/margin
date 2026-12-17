@@ -15,13 +15,17 @@ final class MarginController {
 
     var onStateChange: (() -> Void)?
     var showWelcome: (() -> Void)?
+    var showAPIKey: (() -> Void)?
 
+    let notes: NoteService
     private let reader = SelectionReader()
-    private let panels = PanelManager()
+    private let panels: PanelManager
     private let nudger = AccessibilityNudger()
     private var isCapturing = false
 
-    init() {
+    init(notes: NoteService) {
+        self.notes = notes
+        panels = PanelManager(service: notes)
         isOn = UserDefaults.standard.object(forKey: DefaultsKey.isOn) as? Bool ?? true
         KeyboardShortcuts.onKeyDown(for: .explainSelection) { [weak self] in
             self?.explainSelection()
@@ -30,7 +34,13 @@ final class MarginController {
             self?.toggle()
         }
         panels.onOpenAccessibilitySettings = { [weak self] in self?.showWelcome?() }
+        panels.onAddAPIKey = { [weak self] in self?.showAPIKey?() }
         applyOnState()
+    }
+
+    /// Called after a key is saved or removed.
+    func apiKeyChanged() {
+        panels.apiKeyChanged()
     }
 
     func toggle() {

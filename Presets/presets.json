@@ -87,6 +87,7 @@
       "length"
     ],
     "followUpAppends": "followUp",
+    "followUpPlacement": "The app sends followUp once, as a system message right after the first follow-up question, instead of appending it to the system prompt, so the conversation before it never changes.",
     "joiner": "\n\n",
     "notes": "Skip the background block when the field is empty. Use document when a document was found and noDocument when it was not. Drop the abstract or glossary tags when they are empty. Skip nearbyBlock when there is no nearby text, and passagesBlock when nothing was retrieved."
   }

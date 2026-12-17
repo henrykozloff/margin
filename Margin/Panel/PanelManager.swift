@@ -8,20 +8,28 @@ import Carbon.HIToolbox
 @MainActor
 final class PanelManager {
     var onOpenAccessibilitySettings: (() -> Void)?
+    var onAddAPIKey: (() -> Void)?
 
+    private let service: NoteService
     private var active: PanelController?
     private var pinned: [PanelController] = []
     private var keyMonitor: Any?
     private var clickMonitor: Any?
 
+    init(service: NoteService) {
+        self.service = service
+    }
+
     func show(_ capture: Capture) {
         let panel = active ?? makePanel()
         panel.model.load(capture)
+        panel.startNote()
         open(panel, at: capture.anchor)
     }
 
     func showMessage(_ message: PanelModel.Message, near anchor: CGRect) {
         let panel = active ?? makePanel()
+        panel.stopNote()
         panel.model.load(message)
         open(panel, at: anchor)
 
@@ -40,6 +48,13 @@ final class PanelManager {
         updateMonitors()
     }
 
+    /// Lets panels that were waiting for an API key carry on.
+    func apiKeyChanged() {
+        for panel in (active.map { [$0] } ?? []) + pinned {
+            panel.apiKeyChanged()
+        }
+    }
+
     private func open(_ panel: PanelController, at anchor: CGRect) {
         active = panel
         panel.present(at: anchor)
@@ -47,7 +62,7 @@ final class PanelManager {
     }
 
     private func makePanel() -> PanelController {
-        let panel = PanelController()
+        let panel = PanelController(service: service)
         panel.onTogglePin = { [weak self, weak panel] in
             guard let self, let panel else { return }
             panel.model.isPinned ? self.unpin(panel) : self.pin(panel)
@@ -59,6 +74,9 @@ final class PanelManager {
         panel.onOpenAccessibility = { [weak self] in
             self?.closeActive()
             self?.onOpenAccessibilitySettings?()
+        }
+        panel.onAddAPIKey = { [weak self] in
+            self?.onAddAPIKey?()
         }
         return panel
     }

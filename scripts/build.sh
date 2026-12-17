@@ -5,8 +5,12 @@
 #   scripts/build.sh Release    Release build
 #
 # The app is signed with the Developer ID set in project.yml, so macOS keeps its
-# Accessibility permission from one build to the next. Without that certificate,
-# build with CODE_SIGNING_ALLOWED=NO in the environment instead.
+# Accessibility permission from one build to the next. Two ways around that:
+#
+#   SIGN=adhoc scripts/build.sh   Ad-hoc signature. Works while the screen is locked,
+#                                 when the keychain won't hand over the Developer ID key,
+#                                 but macOS forgets the Accessibility grant on every build.
+#   CODE_SIGNING_ALLOWED=NO ...   No signature at all.
 
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -15,12 +19,16 @@ config="${1:-Debug}"
 extra=()
 if [ "${CODE_SIGNING_ALLOWED:-YES}" = "NO" ]; then
   extra+=(CODE_SIGNING_ALLOWED=NO)
+elif [ "${SIGN:-}" = "adhoc" ]; then
+  extra+=(CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM=)
 fi
 
 if command -v xcodegen >/dev/null && [ project.yml -nt Margin.xcodeproj/project.pbxproj ]; then
   xcodegen generate --quiet
 fi
 
+mkdir -p build
+status=0
 xcodebuild \
   -project Margin.xcodeproj \
   -scheme Margin \
@@ -29,11 +37,12 @@ xcodebuild \
   -skipMacroValidation \
   -skipPackagePluginValidation \
   ${extra[@]+"${extra[@]}"} \
-  build | grep -E "error|warning: .*Margin/|BUILD (SUCCEEDED|FAILED)" || true
+  build > build/xcodebuild.log 2>&1 || status=$?
+grep -E "error|warning: .*Margin/|BUILD (SUCCEEDED|FAILED)" build/xcodebuild.log || true
 
 app="build/DerivedData/Build/Products/$config/Margin.app"
-if [ ! -d "$app" ]; then
-  echo "Build failed: no app at $app" >&2
+if [ "$status" -ne 0 ] || [ ! -d "$app" ]; then
+  echo "Build failed. The full log is in build/xcodebuild.log." >&2
   exit 1
 fi
 rm -rf build/Margin.app
