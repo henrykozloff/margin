@@ -1,9 +1,5 @@
 # Releasing Margin
 
-> The workflow file isn't on `main` yet: GitHub only accepts it from a sign-in with the
-> `workflow` permission (`gh auth refresh -h github.com -s workflow`). Until it lands,
-> release from a Mac as described under "Releasing from your Mac".
-
 Push a version tag and GitHub builds the app, signs it with your Developer ID,
 notarizes it with Apple, staples the ticket and attaches the `.dmg` to a new
 GitHub Release.
