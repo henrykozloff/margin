@@ -84,7 +84,7 @@ codesign --verify --verbose=2 "$dmg"
 if [ -n "${NOTARY_PROFILE:-}" ]; then
   echo "Sending the .dmg to Apple's notary service. This usually takes a few minutes."
   xcrun notarytool submit "$dmg" --keychain-profile "$NOTARY_PROFILE" --wait --timeout 30m \
-    --output-format json > "$out/notary.json"
+    --output-format json > "$out/notary.json" || true
   status="$(plutil -extract status raw "$out/notary.json" 2>/dev/null || true)"
   if [ "$status" != "Accepted" ]; then
     id="$(plutil -extract id raw "$out/notary.json" 2>/dev/null || true)"
