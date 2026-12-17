@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Margin: a note in the margin of anything you read</title>
+<meta name="description" content="Highlight text in any Mac app, press Option+Space, and a small note explains it right beside the selection.">
+<link rel="icon" href="favicon.png">
+<meta property="og:title" content="Margin">
+<meta property="og:description" content="Highlight anything you read on your Mac and get a note in the margin.">
+<meta property="og:image" content="icon.png">
+<style>
+  :root {
+    --ink: #141414;
+    --paper: #FAF7F0;
+    --yellow: #FFD43B;
+    --coral: #FF6B4A;
+    --muted: #6b665d;
+    --serif: "Iowan Old Style", "Charter", Georgia, "Times New Roman", serif;
+    --sans: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--serif);
+    font-size: 19px;
+    line-height: 1.6;
+  }
+  .page {
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 56px 24px 80px 56px;
+    position: relative;
+  }
+  /* the coral margin rule, like a notebook page */
+  .page::before {
+    content: "";
+    position: absolute;
+    top: 0; bottom: 0; left: 32px;
+    width: 2px;
+    background: var(--coral);
+    opacity: .55;
+  }
+
+  header { display: flex; align-items: center; gap: 16px; }
+  header img { width: 64px; height: 64px; }
+  header h1 { font-size: 34px; margin: 0; letter-spacing: -.01em; }
+  .tag { color: var(--muted); margin: 4px 0 0; font-size: 17px; }
+
+  h2 { font-size: 22px; margin: 56px 0 8px; }
+  p { margin: 0 0 16px; }
+
+  mark {
+    background: linear-gradient(transparent 12%, var(--yellow) 12%, var(--yellow) 88%, transparent 88%);
+    color: inherit;
+    padding: 0 2px;
+  }
+
+  kbd {
+    font-family: var(--sans);
+    font-size: 14px;
+    border: 1px solid #d8d2c4;
+    border-bottom-width: 2px;
+    border-radius: 6px;
+    padding: 1px 7px;
+    background: #fff;
+    white-space: nowrap;
+  }
+
+  /* demo */
+  .demo {
+    margin-top: 40px;
+    display: grid;
+    grid-template-columns: 1fr 300px;
+    gap: 24px;
+    align-items: start;
+  }
+  .demo .text { font-size: 18px; }
+  .hint { font-family: var(--sans); font-size: 13px; color: var(--muted); margin-bottom: 10px; }
+  .pick {
+    cursor: pointer;
+    background-size: 0% 76%;
+    background-position: 0 50%;
+    background-repeat: no-repeat;
+    background-image: linear-gradient(var(--yellow), var(--yellow));
+    border-bottom: 2px dotted #c9bfa6;
+    transition: background-size .35s ease;
+  }
+  .pick:hover { border-bottom-color: var(--ink); }
+  .pick.on { background-size: 100% 76%; border-bottom-color: transparent; }
+
+  .note {
+    background: #1d1d1d;
+    color: #f2efe8;
+    border-radius: 14px;
+    padding: 16px 18px 14px;
+    font-size: 15px;
+    line-height: 1.5;
+    box-shadow: 0 12px 30px rgba(20,20,20,.18);
+    opacity: 0;
+    transform: translateY(6px);
+    transition: opacity .25s, transform .25s;
+    min-height: 120px;
+  }
+  .note.show { opacity: 1; transform: none; }
+  .note .quote {
+    color: #a9a49a;
+    border-left: 3px solid var(--yellow);
+    padding-left: 10px;
+    margin-bottom: 10px;
+  }
+  .note .ask {
+    color: #8c877d;
+    border-top: 1px solid #333;
+    margin-top: 12px;
+    padding-top: 8px;
+  }
+  .caret { display: inline-block; width: 7px; background: #f2efe8; animation: blink 1s steps(1) infinite; }
+  @keyframes blink { 50% { opacity: 0; } }
+
+  /* download */
+  .download {
+    margin-top: 56px;
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    flex-wrap: wrap;
+  }
+  .download img { width: 112px; height: 112px; }
+  .btn {
+    display: inline-block;
+    background: var(--ink);
+    color: var(--paper);
+    font-family: var(--sans);
+    font-size: 17px;
+    font-weight: 600;
+    text-decoration: none;
+    padding: 14px 24px;
+    border-radius: 12px;
+    box-shadow: 0 4px 0 var(--yellow);
+    transition: transform .1s, box-shadow .1s;
+  }
+  .btn:hover { transform: translateY(-1px); box-shadow: 0 5px 0 var(--yellow); }
+  .btn:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--yellow); }
+  .small { font-family: var(--sans); font-size: 13px; color: var(--muted); margin-top: 8px; }
+
+  ol { padding-left: 22px; }
+  li { margin-bottom: 6px; }
+
+  a { color: var(--ink); }
+  footer { margin-top: 64px; font-family: var(--sans); font-size: 13px; color: var(--muted); }
+
+  @media (max-width: 680px) {
+    .page { padding-left: 40px; }
+    .page::before { left: 20px; }
+    .demo { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <header>
+    <img src="icon.png" alt="Margin app icon">
+    <div>
+      <h1>Margin</h1>
+      <p class="tag">A note in the margin of anything you read.</p>
+    </div>
+  </header>
+
+  <h2>Stuck on a sentence?</h2>
+  <p>Highlight it in any app, press <kbd>⌥ Space</kbd>, and a small note pops out right beside it explaining what it means. It reads the rest of the paper too, so it knows that <mark>EE</mark> was defined back on page 2.</p>
+  <p>Ask a follow-up in the box underneath, then press Esc and get back to reading. It works in Preview, Acrobat, Safari, Chrome and Zotero.</p>
+
+  <div class="demo">
+    <div class="text">
+      <div class="hint">Try it: click a dotted phrase.</div>
+      We estimate the <span class="pick" data-k="ee">employment effect (EE)</span> of the minimum wage using
+      <span class="pick" data-k="pairs">contiguous county pairs</span> that straddle state borders.
+      Our estimates are <span class="pick" data-k="null">statistically indistinguishable from zero</span>.
+    </div>
+    <div class="note" id="note" aria-live="polite">
+      <div class="quote" id="quote"></div>
+      <div id="body"></div>
+      <div class="ask">Ask a follow-up</div>
+    </div>
+  </div>
+
+  <div class="download">
+    <img src="icon.png" alt="">
+    <div>
+      <a class="btn" id="dl" href="https://github.com/hkozloff4/margin/releases/latest">Download for Mac</a>
+      <div class="small" id="ver">Free. macOS 14 or later, Apple silicon and Intel.</div>
+    </div>
+  </div>
+
+  <h2>Getting started</h2>
+  <ol>
+    <li>Open the .dmg and drag Margin into Applications.</li>
+    <li>Turn on Accessibility for Margin when it asks, so it can read what you highlight.</li>
+    <li>Paste your Anthropic API key from <a href="https://console.anthropic.com">console.anthropic.com</a>. Notes are written by Claude and billed to your own account.</li>
+  </ol>
+  <p>Margin lives in the menu bar. Only the text you highlight and bits of the open paper are sent, and only when you press the shortcut.</p>
+
+  <footer>
+    <a href="https://github.com/hkozloff4/margin">Source on GitHub</a> &nbsp;&nbsp;|&nbsp;&nbsp; Made by <a href="https://github.com/hkozloff4">hkozloff4</a>
+  </footer>
+</div>
+
+<script>
+  const notes = {
+    ee: "The change in the number of jobs caused by the policy. The paper shortens it to EE from here on, so whenever you see EE, read it as \"how many jobs the higher wage added or cost.\"",
+    pairs: "Neighboring counties on opposite sides of a state line. They share the same local economy, so if one side raises its minimum wage and the other doesn't, the gap in jobs afterward is a fair estimate of what the raise did.",
+    null: "The effect they measured is so small that it could easily be zero. In plain terms: raising the minimum wage didn't clearly cost jobs in their data."
+  };
+
+  const note = document.getElementById("note");
+  const quote = document.getElementById("quote");
+  const body = document.getElementById("body");
+  let timer;
+
+  function show(el) {
+    document.querySelectorAll(".pick").forEach(p => p.classList.toggle("on", p === el));
+    clearInterval(timer);
+    quote.textContent = el.textContent;
+    body.textContent = "";
+    note.classList.add("show");
+
+    const words = notes[el.dataset.k].split(" ");
+    const caret = document.createElement("span");
+    caret.className = "caret";
+    caret.innerHTML = "&nbsp;";
+    let i = 0;
+    timer = setInterval(() => {
+      body.textContent = words.slice(0, ++i).join(" ") + " ";
+      body.appendChild(caret);
+      if (i >= words.length) { clearInterval(timer); caret.remove(); }
+    }, 45);
+  }
+
+  document.querySelectorAll(".pick").forEach(p => p.addEventListener("click", () => show(p)));
+  setTimeout(() => show(document.querySelector(".pick")), 700);
+
+  // Point the button straight at the newest .dmg
+  fetch("https://api.github.com/repos/hkozloff4/margin/releases/latest")
+    .then(r => r.ok ? r.json() : null)
+    .then(rel => {
+      if (!rel) return;
+      const dmg = (rel.assets || []).find(a => a.name.endsWith(".dmg"));
+      if (dmg) document.getElementById("dl").href = dmg.browser_download_url;
+      document.getElementById("ver").textContent =
+        "Version " + rel.tag_name.replace(/^v/, "") + ". Free. macOS 14 or later, Apple silicon and Intel.";
+    })
+    .catch(() => {});
+</script>
+</body>
+</html>
