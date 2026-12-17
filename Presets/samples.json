@@ -1,0 +1,37 @@
+{
+  "attention": {
+    "title": "Attention Is All You Need (Vaswani et al., 2017)",
+    "abstract": "Proposes the Transformer, a sequence model built only on attention, with no recurrence or convolution, and reports strong machine translation results with less training time.",
+    "glossary": {},
+    "nearby": "Rather than run one attention function over the full model dimension, the authors project queries, keys and values several times with different learned projections and run attention on each in parallel.",
+    "selection": "Multi-head attention allows the model to jointly attend to information from different representation subspaces at different positions.",
+    "background": "econ + stats student at Penn"
+  },
+  "minwage": {
+    "title": "Minimum Wages and Employment: A Case Study of the Fast-Food Industry in New Jersey and Pennsylvania (Card and Krueger, 1994)",
+    "abstract": "Compares fast-food employment in New Jersey, which raised its minimum wage in 1992, with eastern Pennsylvania, where the minimum stayed the same.",
+    "glossary": {
+      "FTE": "full-time-equivalent",
+      "NJ": "New Jersey",
+      "PA": "Pennsylvania"
+    },
+    "nearby": "We surveyed 410 fast-food restaurants before and after the increase. Part-time workers are counted as half of a full-time worker.",
+    "selection": "Relative to stores in PA, FTE employment rose in NJ after the increase.",
+    "background": "econ + stats student at Penn"
+  },
+  "late": {
+    "title": "Identification and Estimation of Local Average Treatment Effects (Imbens and Angrist, 1994)",
+    "abstract": "Shows that with a binary instrument and a monotonicity condition, instrumental variables identifies the average effect of treatment for people whose treatment status is changed by the instrument.",
+    "glossary": {
+      "LATE": "local average treatment effect",
+      "IV": "instrumental variables"
+    },
+    "nearby": "",
+    "selection": "Under monotonicity, the IV estimand equals the LATE.",
+    "background": "econ + stats student at Penn"
+  },
+  "webpage_no_doc": {
+    "selection": "The Fed's dot plot shifted hawkish, with the median dot implying two fewer cuts.",
+    "background": "econ + stats student at Penn"
+  }
+}
