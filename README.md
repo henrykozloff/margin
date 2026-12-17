@@ -2,36 +2,32 @@
 
 A macOS menu bar app for reading. Highlight text in any app, press ⌥Space, and a small note appears beside the selection, like one written in the margin.
 
-## Status
+## Install
 
-| Milestone | State |
-| --- | --- |
-| 1. Menu bar app, hotkey, read the selection, panel showing it | Built. Needs a hands-on check with Accessibility switched on. |
-| 2. Streaming explanation | Built and tested against a fake server. Needs your API key for a real run. |
-| 3. Follow-up chat | Built. Needs your API key for a real run. |
-| 4. Paper context | Built and self-tested with sample papers. Finding the document in each app needs a hands-on check (see `docs/app-notes.md`). |
-| 5. Settings and presets | Built and self-tested. |
-| 6. History | Built and self-tested. |
-| 7. Signed .dmg release | The workflow waits on its own branch. |
+1. Download `Margin-<version>.dmg` from [Releases](https://github.com/hkozloff4/margin/releases/latest). Margin needs macOS 14 Sonoma or later and runs on Apple silicon and Intel Macs.
+2. Open the .dmg and drag Margin into Applications, then open it from there. It's signed with a Developer ID and notarized by Apple, so it opens without warnings.
+3. The first run screen asks for two things:
+   - **Accessibility access.** Switch Margin on in System Settings > Privacy & Security > Accessibility. Margin can't read selections without it, and it only reads one when you press the shortcut.
+   - **Your Anthropic API key**, from [console.anthropic.com](https://console.anthropic.com). Notes are written by Claude and billed to your Anthropic account. Margin checks the key with a free call and keeps it in your login keychain.
+4. Leave "Open Margin when you log in" ticked so it's always ready. You can change that later in Settings.
+
+Margin lives in the menu bar and has no Dock icon.
 
 ## Using it
 
-1. Build it (below) and open `build/Margin.app`.
-2. The first run screen asks for Accessibility access. Switch Margin on in System Settings. Margin can't read selections without it.
-3. Add your Anthropic API key, from the first run screen or **Add API Key…** in the menu bar menu. Margin checks it with Anthropic (a free call) and keeps it in your login keychain.
-4. Highlight text anywhere and press ⌥Space. The note streams in beside the selection. Esc or a click elsewhere closes the panel and stops the note. Pin keeps it open, and a pinned panel can be dragged.
-5. Once the note is written, type a follow-up in the box under it and press Return. Answers appear under each question, and the whole exchange stays in the panel until you close it.
-6. ⌃⌥M, or the menu bar icon, turns Margin off and on. When it's off, ⌥Space types as usual.
-7. **Settings…** in the menu (⌘,) holds everything else on one page: the default style and length, your background, the styles themselves (edit any built-in one, or add your own), a style per app, where the panel goes (beside the selection or docked to the right edge), dark or light, and both shortcuts.
-8. **History…** in the menu (⌘Y) lists every paper you've made notes in, most recent first, with its notes and follow-ups. The search box looks through paper titles, highlights, notes and questions, and a paper whose title matches shows all of its notes. Hover over a note to copy or delete it, and click **Open** to open the paper again.
+1. Highlight text anywhere and press ⌥Space. The note streams in beside the selection. Esc or a click elsewhere closes the panel and stops the note. Pin keeps it open, and a pinned panel can be dragged.
+2. Once the note is written, type a follow-up in the box under it and press Return. Answers appear under each question, and the whole exchange stays in the panel until you close it.
+3. ⌃⌥M, or the menu bar icon, turns Margin off and on. When it's off, ⌥Space types as usual.
+4. **Settings…** in the menu (⌘,) holds everything else on one page: opening at login, the default style and length, your background, the styles themselves (edit any built-in one, or add your own), a style per app, where the panel goes (beside the selection or docked to the right edge), dark or light, and both shortcuts.
+5. **History…** in the menu (⌘Y) lists every paper you've made notes in, most recent first, with its notes and follow-ups. The search box looks through paper titles, highlights, notes and questions, and a paper whose title matches shows all of its notes. Hover over a note to copy or delete it, and click **Open** to open the paper again.
 
 History keeps a note once its first reply finishes, and adds each follow-up that gets an answer. Notes that were declined, failed or closed halfway aren't kept. It's stored with SwiftData in `~/Library/Application Support/Margin/History.store`, on this Mac only.
 
 ## How notes are written
 
-Notes come from Claude Opus 5.5 through the Anthropic API, streamed as they're written. The system prompt is assembled from `Presets/presets.json` (see `Presets/README.md`), with the style and length you pick. Short and one-line notes use low effort so the first words show up fast; detailed notes use medium.
+Notes come from Claude through the Anthropic API, streamed as they're written. The model is set in `MarginKit/Sources/MarginKit/LLM/AnthropicProvider.swift`. The system prompt is assembled from `Presets/presets.json` (see `Presets/README.md`), with the style and length you pick. Short and one-line notes use low effort so the first words show up fast; detailed notes use medium.
 
-- **Refusals.** Opus 5.5's safety classifiers occasionally decline a request. Margin turns on Anthropic's server-side fallback, so when that happens another Claude model finishes the note instead, and the panel only says Claude declined if every model does.
+- **Refusals.** Claude's safety classifiers occasionally decline a request. Margin turns on Anthropic's server-side fallback, so when that happens another Claude model finishes the note instead, and the panel only says Claude declined if every model does.
 - **Caching.** The system prompt and the conversation are marked for prompt caching, so follow-up questions on the same highlight reread the earlier turns at the cached rate.
 - **Errors.** A busy or failing API is retried twice before any text shows; after that the panel says what went wrong and offers Try Again.
 - **Privacy.** Only the highlighted text and parts of the open document are sent, and only when you press the shortcut.
@@ -61,6 +57,8 @@ scripts/build.sh Release
 ```
 
 Builds are signed with the Developer ID in `project.yml`, so macOS keeps the Accessibility permission, and keychain access to the API key, from one build to the next. Signing needs the Mac unlocked. While it's locked, `SIGN=adhoc scripts/build.sh` signs ad hoc instead; without the certificate, run `CODE_SIGNING_ALLOWED=NO scripts/build.sh`. Either way you will have to grant Accessibility again after each build, and macOS asks before an ad hoc build reads the saved key.
+
+Releases are built, signed, notarized and published as described in [docs/RELEASING.md](docs/RELEASING.md).
 
 ## Tests
 
