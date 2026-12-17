@@ -7,16 +7,16 @@
 <p align="center">A note in the margin of anything you read.</p>
 
 <p align="center">
-  <a href="https://github.com/hkozloff4/margin/releases/latest"><b>Download for Mac</b></a>
+  <a href="https://github.com/henrykozloff/margin/releases/latest"><b>Download for Mac</b></a>
   &nbsp;&nbsp;|&nbsp;&nbsp;
-  <a href="https://hkozloff4.github.io/margin/">Website</a>
+  <a href="https://henrykozloff.github.io/margin/">Website</a>
 </p>
 
 Highlight text in any app, press ⌥Space, and a small note pops out beside the selection explaining it. Margin reads the rest of the paper too, so it knows what an abbreviation from page 2 means. Ask a follow-up underneath, press Esc, and keep reading.
 
 ## Install
 
-1. Download `Margin-<version>.dmg` from [Releases](https://github.com/hkozloff4/margin/releases/latest). Margin needs macOS 14 Sonoma or later and runs on Apple silicon and Intel Macs.
+1. Download `Margin-<version>.dmg` from [Releases](https://github.com/henrykozloff/margin/releases/latest). Margin needs macOS 14 Sonoma or later and runs on Apple silicon and Intel Macs.
 2. Open the .dmg and drag Margin into Applications, then open it from there. It's signed with a Developer ID and notarized by Apple, so it opens without warnings.
 3. The first run screen asks for two things:
    - **Accessibility access.** Switch Margin on in System Settings > Privacy & Security > Accessibility. Margin can't read selections without it, and it only reads one when you press the shortcut.
