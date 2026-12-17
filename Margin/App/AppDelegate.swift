@@ -8,6 +8,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var apiKeyWindow: APIKeyWindowController?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        installEditMenu()
         controller = MarginController(notes: .live())
         statusMenu = StatusMenu(controller: controller,
                                 showWelcome: { [weak self] in self?.showWelcome() },
@@ -33,6 +34,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 })
         }
         welcome?.present()
+    }
+
+    /// Margin shows no menu bar of its own, but copy, paste, select all and undo only work
+    /// in its text fields when a main menu carries those shortcuts.
+    private func installEditMenu() {
+        let edit = NSMenu(title: "Edit")
+        edit.addItem(withTitle: "Undo", action: Selector(("undo:")), keyEquivalent: "z")
+        edit.addItem(withTitle: "Redo", action: Selector(("redo:")), keyEquivalent: "Z")
+        edit.addItem(.separator())
+        edit.addItem(withTitle: "Cut", action: #selector(NSText.cut(_:)), keyEquivalent: "x")
+        edit.addItem(withTitle: "Copy", action: #selector(NSText.copy(_:)), keyEquivalent: "c")
+        edit.addItem(withTitle: "Paste", action: #selector(NSText.paste(_:)), keyEquivalent: "v")
+        edit.addItem(withTitle: "Select All", action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
+
+        let editItem = NSMenuItem(title: "Edit", action: nil, keyEquivalent: "")
+        editItem.submenu = edit
+        let main = NSMenu()
+        main.addItem(NSMenuItem(title: "Margin", action: nil, keyEquivalent: ""))
+        main.addItem(editItem)
+        NSApp.mainMenu = main
     }
 
     /// The window for pasting the Anthropic API key.

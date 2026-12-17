@@ -8,7 +8,7 @@ A macOS menu bar app for reading. Highlight text in any app, press ⌥Space, and
 | --- | --- |
 | 1. Menu bar app, hotkey, read the selection, panel showing it | Built. Needs a hands-on check with Accessibility switched on. |
 | 2. Streaming explanation | Built and tested against a fake server. Needs your API key for a real run. |
-| 3. Follow-up chat | Not started |
+| 3. Follow-up chat | Built. Needs your API key for a real run. |
 | 4. Paper context | Not started. The `PaperContext` package waits on its own branch. |
 | 5. Settings and presets | Not started. The prompts are in `Presets/`. |
 | 6. History | Not started |
@@ -20,7 +20,8 @@ A macOS menu bar app for reading. Highlight text in any app, press ⌥Space, and
 2. The first run screen asks for Accessibility access. Switch Margin on in System Settings. Margin can't read selections without it.
 3. Add your Anthropic API key, from the first run screen or **Add API Key…** in the menu bar menu. Margin checks it with Anthropic (a free call) and keeps it in your login keychain.
 4. Highlight text anywhere and press ⌥Space. The note streams in beside the selection. Esc or a click elsewhere closes the panel and stops the note. Pin keeps it open, and a pinned panel can be dragged.
-5. ⌃⌥M, or the menu bar icon, turns Margin off and on. When it's off, ⌥Space types as usual.
+5. Once the note is written, type a follow-up in the box under it and press Return. Answers appear under each question, and the whole exchange stays in the panel until you close it.
+6. ⌃⌥M, or the menu bar icon, turns Margin off and on. When it's off, ⌥Space types as usual.
 
 ## How notes are written
 
@@ -56,6 +57,12 @@ Debug builds can also draw the panel's states to PNG files, which is handy for c
 
 ```sh
 build/Margin.app/Contents/MacOS/Margin --render-previews /tmp/margin-previews
+```
+
+And they can run the panel's note and follow-up flow against a scripted model, with the real presets, to check the app side end to end without an API key:
+
+```sh
+build/Margin.app/Contents/MacOS/Margin --self-test
 ```
 
 ## Layout

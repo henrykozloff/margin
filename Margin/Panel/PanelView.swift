@@ -7,6 +7,7 @@ struct PanelActions {
     var openAccessibility: () -> Void = {}
     var addAPIKey: () -> Void = {}
     var retry: () -> Void = {}
+    var ask: (String) -> Void = { _ in }
     var sizeChanged: (CGSize) -> Void = { _ in }
     var drag: () -> Void = {}
     var endDrag: () -> Void = {}
@@ -24,15 +25,19 @@ struct PanelView: View {
             } else {
                 header
                 MaxHeight(Theme.maxBodyHeight) {
-                    Scrolling {
-                        VStack(alignment: .leading, spacing: 12) {
+                    Scrolling(follow: latestQuestion) {
+                        VStack(alignment: .leading, spacing: 14) {
                             selectionQuote
                             ForEach(model.exchanges) { exchange in
                                 ExchangeView(exchange: exchange, actions: actions)
+                                    .id(exchange.id)
                             }
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
                     }
+                }
+                if model.hasNote {
+                    AskField(model: model, ask: actions.ask)
                 }
             }
         }
@@ -56,6 +61,11 @@ struct PanelView: View {
                 .onEnded { _ in actions.endDrag() },
             including: model.isPinned ? .all : .subviews
         )
+    }
+
+    /// The newest follow-up, which the scroll view brings into view when it's asked.
+    private var latestQuestion: UUID? {
+        model.exchanges.count > 1 ? model.exchanges.last?.id : nil
     }
 
     private var header: some View {
@@ -101,6 +111,41 @@ struct PanelView: View {
                 TextButton("Turn it on", action: actions.openAccessibility)
             }
         }
+    }
+}
+
+/// The follow-up box: one plain line under a hairline. Return sends.
+struct AskField: View {
+    @Bindable var model: PanelModel
+    let ask: (String) -> Void
+    @FocusState private var isFocused: Bool
+    @Environment(\.isPanelPreview) private var isPreview
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Rectangle()
+                .fill(Theme.hairline)
+                .frame(height: 1)
+            if isPreview {
+                // Text fields are AppKit controls, which preview renders can't draw.
+                Text(model.draft.isEmpty ? "Ask a follow-up" : model.draft)
+                    .foregroundStyle(model.draft.isEmpty ? Theme.secondaryText : Theme.text)
+            } else {
+                TextField("Ask a follow-up", text: $model.draft)
+                    .textFieldStyle(.plain)
+                    .font(Theme.font())
+                    .foregroundStyle(Theme.text)
+                    .focused($isFocused)
+                    .onSubmit(send)
+            }
+        }
+        .onAppear { isFocused = true }
+    }
+
+    private func send() {
+        guard model.canAsk, !model.draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
+        ask(model.draft)
+        isFocused = true
     }
 }
 
@@ -227,8 +272,10 @@ struct MaxHeight: Layout {
 }
 
 /// A vertical ScrollView, except in preview renders, where ScrollView draws nothing.
+/// When `follow` changes, the view with that id scrolls to the top.
 struct Scrolling<Content: View>: View {
     @Environment(\.isPanelPreview) private var isPreview
+    var follow: UUID?
     @ViewBuilder let content: Content
 
     var body: some View {
@@ -236,9 +283,20 @@ struct Scrolling<Content: View>: View {
             // Fill the height MaxHeight gives, then cut off what doesn't fit.
             content
                 .frame(maxHeight: .infinity, alignment: .top)
-                .clipped()
+                .clipShape(Rectangle())
         } else {
-            ScrollView { content }
+            ScrollViewReader { proxy in
+                ScrollView { content }
+                    .onChange(of: follow) { _, id in
+                        guard let id else { return }
+                        // Let the new question lay out first.
+                        DispatchQueue.main.async {
+                            withAnimation(.easeOut(duration: 0.2)) {
+                                proxy.scrollTo(id, anchor: .top)
+                            }
+                        }
+                    }
+            }
         }
     }
 }

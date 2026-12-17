@@ -26,6 +26,10 @@ final class PanelController {
         actions.openAccessibility = { [weak self] in self?.onOpenAccessibility?() }
         actions.addAPIKey = { [weak self] in self?.onAddAPIKey?() }
         actions.retry = { [weak self] in self?.note.retry() }
+        actions.ask = { [weak self] question in
+            self?.model.draft = ""
+            self?.note.ask(question)
+        }
         actions.sizeChanged = { [weak self] size in self?.fit(height: size.height) }
         actions.drag = { [weak self] in self?.drag() }
         actions.endDrag = { [weak self] in self?.dragStart = nil }

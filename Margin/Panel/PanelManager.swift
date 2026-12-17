@@ -48,6 +48,14 @@ final class PanelManager {
         updateMonitors()
     }
 
+    /// Closes the unpinned panel if it holds keyboard focus. Called before reading a new
+    /// selection, so a Cmd+C meant for the reading app doesn't land in the panel instead.
+    func closeActiveIfKey() {
+        if active?.window.isKeyWindow == true {
+            closeActive()
+        }
+    }
+
     /// Lets panels that were waiting for an API key carry on.
     func apiKeyChanged() {
         for panel in (active.map { [$0] } ?? []) + pinned {

@@ -55,6 +55,30 @@ final class NoteSession {
         send()
     }
 
+    /// Asks a follow-up question about the same highlight.
+    func ask(_ question: String) {
+        let question = question.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let model, !question.isEmpty, model.canAsk, conversation != nil else { return }
+
+        // A follow-up that failed is replaced by the new question rather than left hanging.
+        if let last = model.exchanges.last, model.exchanges.count > 1 {
+            switch last.state {
+            case .failed, .needsKey:
+                conversation?.withdrawLastQuestion()
+                model.exchanges.removeLast()
+            default:
+                break
+            }
+        }
+
+        let builder = service.builder
+        conversation?.ask(builder.followUpMessage(question: question), followUpRules: builder.followUpInstruction)
+        var exchange = Exchange()
+        exchange.question = question
+        model.exchanges.append(exchange)
+        send()
+    }
+
     /// Sends the last exchange again, after an error or once a key has been added.
     func retry() {
         guard let model, let last = model.exchanges.indices.last, !model.exchanges[last].isBusy else { return }

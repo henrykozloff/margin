@@ -55,6 +55,7 @@ final class MarginController {
         }
 
         isCapturing = true
+        panels.closeActiveIfKey()
         Task {
             defer { isCapturing = false }
             switch await reader.capture() {

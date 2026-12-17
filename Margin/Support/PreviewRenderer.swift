@@ -65,6 +65,13 @@ enum PreviewRenderer {
             ("note-long", model(long, source: "Safari", [exchange(.done, longNote)])),
             ("note-pinned", model(short, pinned: true, [exchange(.done, note)])),
             ("note-cut-short", model(short, [exchange(.cutShort, "The authors compare neighboring counties that sit on opposite sides of a state line, and")])),
+            ("follow-up-ready", model(short, [exchange(.done, note)])),
+            ("follow-up-typing", { let m = model(short, [exchange(.done, note)]); m.draft = "How does this tie to the paper's main claim?"; return m }()),
+            ("follow-up-waiting", model(short, [exchange(.done, note), exchange(.waiting, question: "How is this used today?")])),
+            ("follow-up-done", model(short, pinned: true, [
+                exchange(.done, note),
+                exchange(.done, "Border-pair designs are now a standard check in minimum wage studies. Most recent state increases have been studied this way, and the method has spread to other place-based policies such as paid leave mandates.", question: "How is this used today?"),
+            ])),
             ("needs-key", model(short, [exchange(.needsKey)])),
             ("failed", model(short, [exchange(.failed(LLMErrorSamples.overloaded))])),
             ("declined", model(short, [exchange(.declined)])),

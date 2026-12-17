@@ -7,6 +7,7 @@ enum Main {
     static func main() {
         #if DEBUG
         if PreviewRenderer.runIfRequested() { return }
+        if SelfTest.runIfRequested() { return }
         #endif
 
         let app = NSApplication.shared

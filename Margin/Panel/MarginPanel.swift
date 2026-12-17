@@ -15,6 +15,8 @@ final class MarginPanel: NSPanel {
         hidesOnDeactivate = false
         isReleasedWhenClosed = false
         animationBehavior = .utilityWindow
+        // The panel is always dark, so text fields, the caret and selections should be too.
+        appearance = NSAppearance(named: .darkAqua)
     }
 
     // Borderless windows can't take focus unless they say so. The panel needs it for Esc and the chat box.
