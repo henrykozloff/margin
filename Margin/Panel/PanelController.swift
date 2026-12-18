@@ -14,8 +14,10 @@ final class PanelController {
     var onOpenAccessibility: (() -> Void)?
     var onAddAPIKey: (() -> Void)?
 
-    private var hosting: NSHostingView<PanelView>!
+    private var hosting: PanelHostingView!
     private var dragStart: (mouse: CGPoint, origin: CGPoint)?
+    /// How many drag updates have reached the panel. The self-test reads it.
+    private(set) var dragUpdates = 0
 
     private let settings: SettingsStore
 
@@ -37,7 +39,7 @@ final class PanelController {
         actions.drag = { [weak self] in self?.drag() }
         actions.endDrag = { [weak self] in self?.dragStart = nil }
 
-        hosting = NSHostingView(rootView: PanelView(model: model, actions: actions))
+        hosting = PanelHostingView(rootView: PanelView(model: model, actions: actions))
         hosting.sizingOptions = [.intrinsicContentSize]
 
         // A plain container, so the window never resizes itself to the SwiftUI content.
@@ -73,6 +75,11 @@ final class PanelController {
         note.start()
     }
 
+    /// Gets ready for a question with nothing highlighted: looks for the paper and waits.
+    func startQuestion() {
+        note.startQuestion()
+    }
+
     func stopNote() {
         note.cancel()
     }
@@ -92,6 +99,7 @@ final class PanelController {
 
     /// Moves the panel with the pointer. Uses screen coordinates, since the view moves with the window.
     private func drag() {
+        dragUpdates += 1
         let mouse = NSEvent.mouseLocation
         if dragStart == nil {
             dragStart = (mouse, window.frame.origin)
@@ -101,6 +109,26 @@ final class PanelController {
                                       y: start.origin.y + mouse.y - start.mouse.y))
     }
 
+    #if DEBUG
+    /// For the self-test: lays the panel out far off every screen, without showing it or taking focus.
+    func placeOffscreen() {
+        window.canTakeFocus = false
+        model.look = settings.look
+        hosting.layoutSubtreeIfNeeded()
+        let size = hosting.fittingSize
+        window.setFrame(CGRect(origin: CGPoint(x: -30000, y: -30000), size: size), display: true)
+        hosting.frame = CGRect(origin: .zero, size: size)
+        hosting.layoutSubtreeIfNeeded()
+        // In the window list, so events can find it, but on no screen and without focus.
+        window.orderFrontRegardless()
+    }
+
+    /// The view a click at `point`, in window coordinates, would land on.
+    func view(at point: CGPoint) -> NSView? {
+        window.contentView?.hitTest(point)
+    }
+    #endif
+
     private static func screen(containing rect: CGRect) -> NSScreen {
         let point = CGPoint(x: rect.midX, y: rect.midY)
         return NSScreen.screens.first { $0.frame.contains(point) }
@@ -108,4 +136,10 @@ final class PanelController {
             ?? NSScreen.main
             ?? NSScreen.screens[0]
     }
+}
+
+/// The panel's SwiftUI content. It takes the click that focuses the panel too, so a drag
+/// or a button works on the first click.
+final class PanelHostingView: NSHostingView<PanelView> {
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 }

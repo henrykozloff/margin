@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 
 /// The buttons and window moves the view asks its controller for.
@@ -26,25 +27,29 @@ struct PanelView: View {
                 messageView(message)
             } else {
                 header
-                MaxHeight(Theme.maxBodyHeight) {
-                    Scrolling(follow: latestQuestion) {
-                        VStack(alignment: .leading, spacing: 14) {
-                            selectionQuote
-                            if case .none(let note) = model.document {
-                                Text(note)
-                                    .font(Theme.font(11.5))
-                                    .foregroundStyle(palette.secondaryText)
-                                    .fixedSize(horizontal: false, vertical: true)
+                if hasBody {
+                    MaxHeight(Theme.maxBodyHeight) {
+                        Scrolling(follow: latestQuestion) {
+                            VStack(alignment: .leading, spacing: 14) {
+                                if !model.selection.isEmpty {
+                                    selectionQuote
+                                }
+                                if case .none(let note) = model.document {
+                                    Text(note)
+                                        .font(Theme.font(11.5))
+                                        .foregroundStyle(palette.secondaryText)
+                                        .fixedSize(horizontal: false, vertical: true)
+                                }
+                                ForEach(model.exchanges) { exchange in
+                                    ExchangeView(exchange: exchange, actions: actions)
+                                        .id(exchange.id)
+                                }
                             }
-                            ForEach(model.exchanges) { exchange in
-                                ExchangeView(exchange: exchange, actions: actions)
-                                    .id(exchange.id)
-                            }
+                            .frame(maxWidth: .infinity, alignment: .leading)
                         }
-                        .frame(maxWidth: .infinity, alignment: .leading)
                     }
                 }
-                if model.hasNote {
+                if model.showsAskField {
                     AskField(model: model, ask: actions.ask)
                 }
             }
@@ -64,12 +69,19 @@ struct PanelView: View {
         .foregroundStyle(palette.text)
         .environment(\.palette, palette)
         .onGeometryChange(for: CGSize.self) { $0.size } action: { actions.sizeChanged($0) }
+        // Drag anywhere on the panel to move it off the text, pinned or not.
         .gesture(
             DragGesture(minimumDistance: 3)
                 .onChanged { _ in actions.drag() }
-                .onEnded { _ in actions.endDrag() },
-            including: model.isPinned ? .all : .subviews
+                .onEnded { _ in actions.endDrag() }
         )
+    }
+
+    /// Something to show above the question box. A panel opened to ask a question starts with none.
+    private var hasBody: Bool {
+        if !model.selection.isEmpty || !model.exchanges.isEmpty { return true }
+        if case .none = model.document { return true }
+        return false
     }
 
     /// The newest follow-up, which the scroll view brings into view when it's asked.
@@ -118,9 +130,6 @@ struct PanelView: View {
     @ViewBuilder
     private func messageView(_ message: PanelModel.Message) -> some View {
         switch message {
-        case .nothingSelected:
-            Text("Nothing selected.")
-                .foregroundStyle(palette.secondaryText)
         case .needsAccess:
             VStack(alignment: .leading, spacing: 8) {
                 Text("Margin needs Accessibility access to read what you select.")
@@ -146,10 +155,10 @@ struct AskField: View {
                 .frame(height: 1)
             if isPreview {
                 // Text fields are AppKit controls, which preview renders can't draw.
-                Text(model.draft.isEmpty ? "Ask a follow-up" : model.draft)
+                Text(model.draft.isEmpty ? model.askPrompt : model.draft)
                     .foregroundStyle(model.draft.isEmpty ? palette.secondaryText : palette.text)
             } else {
-                TextField("Ask a follow-up", text: $model.draft)
+                TextField(model.askPrompt, text: $model.draft)
                     .textFieldStyle(.plain)
                     .font(Theme.font())
                     .foregroundStyle(palette.text)
@@ -213,11 +222,17 @@ struct ExchangeView: View {
         }
     }
 
+    /// Not selectable, so a drag on the text moves the panel. Right-click copies it.
     private func note(_ text: String) -> some View {
         Text(text)
             .lineSpacing(3)
-            .textSelection(.enabled)
             .fixedSize(horizontal: false, vertical: true)
+            .contextMenu {
+                Button("Copy") {
+                    NSPasteboard.general.clearContents()
+                    NSPasteboard.general.setString(text, forType: .string)
+                }
+            }
     }
 
     private func aside(_ text: String) -> some View {

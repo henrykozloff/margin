@@ -99,6 +99,13 @@ struct PromptBuilderTests {
         #expect(builder.effort(forLength: "detailed") == .medium)
     }
 
+    @Test func hasRulesForQuestionsAskedWithoutAHighlight() {
+        #expect(builder.questionInstruction == presets.system.question)
+        #expect(builder.questionInstruction.contains("not highlighted"))
+        #expect(!builder.questionInstruction.contains("{{"))
+        #expect(!builder.questionInstruction.contains("\u{2014}"))
+    }
+
     @Test func saysWhichPaperItUsed() {
         #expect(builder.panelNote(document: nil) == "No document found. Explaining the selection alone.")
         #expect(builder.panelNote(document: DocumentContext(title: "Paper")) == "Using Paper as context.")
@@ -130,6 +137,21 @@ struct ConversationTests {
         // The next question brings the rules again.
         conversation.ask("q2", followUpRules: "rules")
         #expect(conversation.turns.map(\.text) == ["highlight", "note", "q2", "rules"])
+    }
+
+    @Test func startsWithTheReadersOwnQuestion() {
+        var conversation = Conversation(system: "S", effort: .low, question: "q0", rules: "question rules")
+        #expect(conversation.turns.map(\.role) == [.user, .system])
+        #expect(conversation.isAwaitingReply)
+
+        conversation.record(ChatTurn(role: .assistant, text: "a0"))
+        conversation.ask("q1", followUpRules: "follow-up rules")
+        // The question rules already cover later questions, so the follow-up rules stay out.
+        #expect(conversation.turns.map(\.text) == ["q0", "question rules", "a0", "q1"])
+
+        // A declined later question goes, and the first question and its rules stay.
+        conversation.withdrawLastQuestion()
+        #expect(conversation.turns.map(\.text) == ["q0", "question rules", "a0"])
     }
 
     @Test func neverRemovesTheFirstMessage() {

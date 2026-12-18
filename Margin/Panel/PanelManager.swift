@@ -4,7 +4,7 @@ import Carbon.HIToolbox
 /// Keeps track of the panels on screen.
 ///
 /// There is at most one unpinned panel. It closes on Esc or a click anywhere else.
-/// Pinning a panel keeps it open and draggable, and the next selection gets a new panel.
+/// Any panel can be dragged. Pinning one keeps it open, and the next selection gets a new panel.
 @MainActor
 final class PanelManager {
     var onOpenAccessibilitySettings: (() -> Void)?
@@ -27,19 +27,19 @@ final class PanelManager {
         open(panel, at: capture.anchor)
     }
 
+    /// Opens the panel with an empty question box, for when nothing is highlighted.
+    func showQuestion(_ capture: Capture) {
+        let panel = active ?? makePanel()
+        panel.model.load(question: capture)
+        panel.startQuestion()
+        open(panel, at: capture.anchor)
+    }
+
     func showMessage(_ message: PanelModel.Message, near anchor: CGRect) {
         let panel = active ?? makePanel()
         panel.stopNote()
         panel.model.load(message)
         open(panel, at: anchor)
-
-        if message == .nothingSelected {
-            Task { [weak self, weak panel] in
-                try? await Task.sleep(for: .seconds(1.6))
-                guard let self, let panel, self.active === panel, panel.model.message == .nothingSelected else { return }
-                self.closeActive()
-            }
-        }
     }
 
     func closeActive() {

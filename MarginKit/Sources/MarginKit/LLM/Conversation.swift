@@ -17,6 +17,15 @@ public struct Conversation: Sendable, Equatable, Codable {
         self.turns = [.user(firstMessage)]
     }
 
+    /// A conversation that starts with the reader's own question rather than a highlight.
+    /// The rules for questions follow it as a system turn, and since a system turn is then
+    /// already there, later questions don't bring the follow-up rules too.
+    public init(system: String, effort: Effort, question: String, rules: String) {
+        self.system = system
+        self.effort = effort
+        self.turns = rules.isEmpty ? [.user(question)] : [.user(question), .system(rules)]
+    }
+
     /// The request for the next reply.
     public var request: LLMRequest {
         LLMRequest(system: system, turns: turns, effort: effort)

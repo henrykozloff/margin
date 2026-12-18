@@ -27,11 +27,12 @@ Margin lives in the menu bar and has no Dock icon.
 
 ## Using it
 
-1. Highlight text anywhere and press ⌥Space. The note streams in beside the selection. Esc or a click elsewhere closes the panel and stops the note. Pin keeps it open, and a pinned panel can be dragged.
-2. Once the note is written, type a follow-up in the box under it and press Return. Answers appear under each question, and the whole exchange stays in the panel until you close it.
-3. ⌃⌥M, or the menu bar icon, turns Margin off and on. When it's off, ⌥Space types as usual.
-4. **Settings…** in the menu (⌘,) holds everything else on one page: opening at login, the default style and length, your background, the styles themselves (edit any built-in one, or add your own), a style per app, where the panel goes (beside the selection or docked to the right edge), dark or light, and both shortcuts.
-5. **History…** in the menu (⌘Y) lists every paper you've made notes in, most recent first, with its notes and follow-ups. The search box looks through paper titles, highlights, notes and questions, and a paper whose title matches shows all of its notes. Hover over a note to copy or delete it, and click **Open** to open the paper again.
+1. Highlight text anywhere and press ⌥Space. The note streams in beside the selection. Drag the panel from anywhere on it to move it off the text. Esc or a click elsewhere closes it and stops the note, and Pin keeps it open. Right-click a note to copy it.
+2. To ask something without highlighting, press ⌥Space with nothing selected. The panel opens with an empty question box, and the answer uses the paper you have open as context.
+3. Once the note is written, type a follow-up in the box under it and press Return. Answers appear under each question, and the whole exchange stays in the panel until you close it.
+4. ⌃⌥M, or the menu bar icon, turns Margin off and on. When it's off, ⌥Space types as usual.
+5. **Settings…** in the menu (⌘,) holds everything else on one page: opening at login, the default style and length, your background, the styles themselves (edit any built-in one, or add your own), a style per app, where the panel goes (beside the selection or docked to the right edge), dark or light, and both shortcuts.
+6. **History…** in the menu (⌘Y) lists every paper you've made notes in, most recent first, with its notes and follow-ups. The search box looks through paper titles, highlights, notes and questions, and a paper whose title matches shows all of its notes. Hover over a note to copy or delete it, and click **Open** to open the paper again.
 
 History keeps a note once its first reply finishes, and adds each follow-up that gets an answer. Notes that were declined, failed or closed halfway aren't kept. It's stored with SwiftData in `~/Library/Application Support/Margin/History.store`, on this Mac only.
 

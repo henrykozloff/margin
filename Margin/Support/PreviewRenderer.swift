@@ -120,8 +120,12 @@ enum PreviewRenderer {
         let note = "The authors compare neighboring counties that sit on opposite sides of a state line. They share the same local economy, so when one side's minimum wage rises and the other's doesn't, the gap in jobs afterward is a fair estimate of what the higher wage did. EE is the paper's shorthand for that gap."
         let longNote = Array(repeating: note, count: 3).joined(separator: "\n\n")
 
-        let nothing = PanelModel()
-        nothing.load(.nothingSelected)
+        func question(_ exchanges: [Exchange] = [], found: Bool = true) -> PanelModel {
+            let m = model("", exchanges)
+            m.asksFirst = true
+            m.document = found ? .found(title: "Minimum Wages and Employment Across State Borders") : .none("No document found. Claude will answer without one.")
+            return m
+        }
         let access = PanelModel()
         access.load(.needsAccess)
 
@@ -145,7 +149,10 @@ enum PreviewRenderer {
             ("needs-key", model(short, [exchange(.needsKey)])),
             ("failed", model(short, [exchange(.failed(LLMErrorSamples.overloaded))])),
             ("declined", model(short, [exchange(.declined)])),
-            ("nothing-selected", nothing),
+            ("ask-empty", question()),
+            ("ask-no-document", question(found: false)),
+            ("ask-waiting", question([exchange(.waiting, question: "What does the paper find for restaurants?")])),
+            ("ask-done", question([exchange(.done, "Restaurants show the largest earnings gains and no measurable job losses, which the authors read as evidence that the wage floor raised pay without costing jobs in that sector.", question: "What does the paper find for restaurants?")])),
             ("needs-access", access),
         ]
     }

@@ -20,7 +20,7 @@ struct Exchange: Identifiable, Equatable {
     }
 
     let id = UUID()
-    /// The reader's question, or nil for the first note.
+    /// The reader's question, or nil for the note on a highlight.
     var question: String?
     var answer = ""
     var state = State.waiting
@@ -45,6 +45,10 @@ final class NoteSession {
     private(set) var historyID: UUID?
     private var startedAt = Date()
     private var styleName = ""
+    /// False while the paper is still being looked for, in a panel opened to ask a question.
+    private var lookupDone = true
+    /// A first question asked before that lookup finished. It goes out once it has.
+    private var pendingQuestion: String?
 
     init(service: NoteService, model: PanelModel) {
         self.service = service
@@ -56,12 +60,7 @@ final class NoteSession {
     func start() {
         cancel()
         guard let model else { return }
-        conversation = nil
-        brief = nil
-        sentChunks = []
-        chunksByExchange = [:]
-        historyID = nil
-        startedAt = Date()
+        reset()
         model.exchanges = [Exchange()]
         model.document = .looking
 
@@ -74,6 +73,58 @@ final class NoteSession {
             let lookup = await find(capture)
             guard !Task.isCancelled else { return }
             self?.begin(with: lookup)
+        }
+    }
+
+    /// Gets a panel opened with nothing highlighted ready for the reader's question: finds the
+    /// paper in the app in front, so the question can use it, and waits.
+    func startQuestion() {
+        cancel()
+        guard let model else { return }
+        reset()
+        model.exchanges = []
+        model.document = .looking
+        lookupDone = false
+
+        guard let capture = model.capture, capture.processID != nil else {
+            prepare(with: .notFound)
+            return
+        }
+        let find = service.findDocument
+        task = Task { [weak self] in
+            let lookup = await find(capture)
+            guard !Task.isCancelled else { return }
+            self?.prepare(with: lookup)
+        }
+    }
+
+    private func reset() {
+        conversation = nil
+        brief = nil
+        sentChunks = []
+        chunksByExchange = [:]
+        historyID = nil
+        startedAt = Date()
+        lookupDone = true
+        pendingQuestion = nil
+    }
+
+    /// The paper lookup for a question has finished. Sends a question that was waiting on it.
+    private func prepare(with lookup: DocumentLookup) {
+        guard let model else { return }
+        switch lookup {
+        case .found(let found):
+            brief = found
+            model.document = .found(title: found.title)
+        case .notFound:
+            model.document = .none("No document found. Claude will answer without one.")
+        case .noText:
+            model.document = .none("This document has no text Margin can read. Claude will answer without it.")
+        }
+        lookupDone = true
+        if let question = pendingQuestion {
+            pendingQuestion = nil
+            sendFirstQuestion(question)
         }
     }
 
@@ -104,10 +155,16 @@ final class NoteSession {
         send()
     }
 
-    /// Asks a follow-up question about the same highlight.
+    /// Asks a follow-up question about the same highlight, or the first question in a panel
+    /// opened with nothing highlighted.
     func ask(_ question: String) {
         let question = question.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard let model, !question.isEmpty, model.canAsk, conversation != nil else { return }
+        guard let model, !question.isEmpty, model.canAsk else { return }
+        if model.asksFirst && !model.hasNote {
+            askFirst(question)
+            return
+        }
+        guard conversation != nil else { return }
 
         // A follow-up that failed is replaced by the new question rather than left hanging.
         if let last = model.exchanges.last, model.exchanges.count > 1 {
@@ -135,6 +192,45 @@ final class NoteSession {
         let builder = service.builder
         conversation?.ask(builder.followUpMessage(question: question, passages: passages), followUpRules: builder.followUpInstruction)
         model.exchanges.append(exchange)
+        send()
+    }
+
+    /// The first question with nothing highlighted. Starts the conversation, or starts it over
+    /// when an earlier first question failed or was declined.
+    private func askFirst(_ question: String) {
+        guard let model else { return }
+        conversation = nil
+        sentChunks = []
+        chunksByExchange = [:]
+        var exchange = Exchange()
+        exchange.question = question
+        model.exchanges = [exchange]
+        if lookupDone {
+            sendFirstQuestion(question)
+        } else {
+            // The dots show until the paper is found and the question goes out.
+            pendingQuestion = question
+        }
+    }
+
+    private func sendFirstQuestion(_ question: String) {
+        guard let model else { return }
+        let builder = service.builder
+        let options = service.options(forApp: model.capture?.bundleID)
+        styleName = builder.style(id: options.styleID, customStyles: options.customStyles).name
+
+        // With no highlight to stand next to, the passages that match the question come along.
+        var passages: [String] = []
+        if let brief {
+            let found = brief.passages(for: question, excluding: [])
+            passages = found.texts
+            sentChunks = found.chunks
+        }
+        conversation = Conversation(
+            system: builder.systemPrompt(document: brief?.context, options: options),
+            effort: builder.effort(forLength: options.lengthID),
+            question: builder.followUpMessage(question: question, passages: passages),
+            rules: builder.questionInstruction)
         send()
     }
 

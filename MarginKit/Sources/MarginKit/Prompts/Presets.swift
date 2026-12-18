@@ -9,6 +9,8 @@ public struct Presets: Codable, Sendable, Equatable {
         public var document: String
         public var noDocument: String
         public var followUp: String
+        /// Added after the first question when the reader asks without highlighting anything.
+        public var question: String
     }
 
     public struct User: Codable, Sendable, Equatable {

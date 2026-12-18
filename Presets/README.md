@@ -14,6 +14,8 @@ The prompts behind Margin's explanation panel. Everything lives in `presets.json
 
 `lengths` holds One line, Short and Detailed, each with a word target and a suggested `maxTokens` cap.
 
+`system.question` takes its place when the reader presses the shortcut with nothing highlighted and types a question instead. It goes in right after that first question, and covers the questions after it too.
+
 `system.followUp` is added once the reader starts asking follow-up questions. It lifts the length limit for those answers and asks the model to flag anything that comes from general knowledge rather than the paper.
 
 `user` holds the message templates. Nearby paragraphs and the highlight go in the user message because they change with every selection.

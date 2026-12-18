@@ -6,7 +6,6 @@ import Observation
 @MainActor
 final class PanelModel {
     enum Message: Equatable {
-        case nothingSelected
         case needsAccess
     }
 
@@ -25,6 +24,8 @@ final class PanelModel {
     var document = Document.looking
     var message: Message?
     var isPinned = false
+    /// Opened with nothing highlighted, so the reader's own question comes first.
+    var asksFirst = false
     var look = SettingsStore.Look.dark
     /// The note, then any follow-up questions and their answers.
     var exchanges: [Exchange] = []
@@ -37,9 +38,20 @@ final class PanelModel {
         return first.state == .done || first.state == .cutShort
     }
 
-    /// A question can go out when there's a note and no answer is still coming.
+    /// The question box shows once the note is written, or straight away with nothing highlighted.
+    var showsAskField: Bool {
+        hasNote || asksFirst
+    }
+
+    /// A question can go out when the box is showing and no answer is still coming.
     var canAsk: Bool {
-        hasNote && !(exchanges.last?.isBusy ?? false)
+        showsAskField && !(exchanges.last?.isBusy ?? false)
+    }
+
+    var askPrompt: String {
+        guard asksFirst, exchanges.isEmpty else { return "Ask a follow-up" }
+        if case .found = document { return "Ask about this paper" }
+        return "Ask a question"
     }
 
     func load(_ capture: Capture) {
@@ -50,6 +62,14 @@ final class PanelModel {
         message = nil
         exchanges = []
         draft = ""
+        asksFirst = false
+    }
+
+    /// Nothing highlighted: an empty question box, and the app in front to find the paper in.
+    func load(question capture: Capture) {
+        load(capture)
+        selection = ""
+        asksFirst = true
     }
 
     func load(_ message: Message) {
@@ -60,5 +80,6 @@ final class PanelModel {
         self.message = message
         exchanges = []
         draft = ""
+        asksFirst = false
     }
 }

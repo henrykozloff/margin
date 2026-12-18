@@ -14,7 +14,9 @@ enum SelfTest {
             print(failures == 0 ? "Self-test passed." : "Self-test: \(failures) failed.")
             exit(failures == 0 ? 0 : 1)
         }
-        RunLoop.main.run()
+        // The app's own event loop, so the mouse events the panel test posts are delivered
+        // through the window the way real ones are.
+        NSApplication.shared.run()
         return true
     }
 
@@ -309,7 +311,129 @@ enum SelfTest {
             UserDefaults().removePersistentDomain(forName: "com.hkozloff4.margin.self-test")
         }
 
+        print("Asking with nothing highlighted")
+        do {
+            let folder = FileManager.default.temporaryDirectory.appendingPathComponent("margin-self-test-\(UUID().uuidString)")
+            defer { try? FileManager.default.removeItem(at: folder) }
+            let brief = await PaperLibrary(folder: folder).brief(forText: samplePaper, title: "Minimum Wages and Employment Across State Borders",
+                                                                 source: URL(fileURLWithPath: "/tmp/mw.pdf"))
+            let history = HistoryStore()
+            let provider = ScriptedProvider([.reply(["Restaurants gain the most."]), .reply(["Teens."]), .refusal, .reply(["Second try."])])
+            let service = NoteService(settings: scratchSettings(presets), history: history, provider: provider,
+                                      apiKey: CachedSecret(store: InMemorySecretStore()),
+                                      checkKey: { _ in .works },
+                                      findDocument: { capture in
+                                          // Slow enough that the first question gets asked before the paper is found.
+                                          try? await Task.sleep(for: .milliseconds(150))
+                                          return capture.processID == nil ? .notFound : .found(brief)
+                                      })
+            let model = PanelModel()
+            let session = NoteSession(service: service, model: model)
+            model.load(question: Capture(text: "", anchor: .zero, appName: "Preview", bundleID: "com.apple.Preview",
+                                         processID: 1, method: .accessibility))
+            session.startQuestion()
+            check(model.asksFirst && model.exchanges.isEmpty && model.showsAskField && model.canAsk,
+                  "the panel opens with an empty question box")
+            check(model.askPrompt == "Ask a question", "asking for a question while the paper is looked for", model.askPrompt)
+
+            session.ask("Which industries show earnings gains?")
+            check(model.exchanges.count == 1 && model.exchanges[0].question == "Which industries show earnings gains?"
+                  && model.exchanges[0].state == .waiting, "a question asked straight away waits for the paper")
+            check(provider.requests.isEmpty, "and nothing goes out until it's found")
+            await settle(model)
+            check(model.document == .found(title: "Minimum Wages and Employment Across State Borders"), "the header shows the paper's title")
+            check(model.exchanges[0].state == .done && model.exchanges[0].answer == "Restaurants gain the most.",
+                  "the answer comes in under the question", "\(model.exchanges[0].state)")
+            let first = provider.requests.first
+            check(first?.system.contains("Minimum Wages and Employment Across State Borders") == true, "the paper is the context")
+            check(first?.turns.map(\.role) == [.user, .system], "the question goes first, then the rules for questions")
+            check(first?.turns.last?.text == presets.system.question, "and those rules come from the presets")
+            let asked = first?.turns.first?.text ?? ""
+            check(asked.contains("<relevant_passages>") && asked.hasSuffix("Which industries show earnings gains?"),
+                  "passages that match the question go with it", asked)
+            check(!asked.contains("<highlight>"), "and there's no highlight")
+
+            session.ask("And for teens?")
+            await settle(model)
+            check(model.exchanges.count == 2 && model.exchanges[1].answer == "Teens.", "follow-ups work as usual")
+            check(provider.requests[1].turns.filter { $0.role == .system }.count == 1, "without adding the follow-up rules on top")
+            check(history.entries.first?.selection == "" && history.entries.first?.exchanges.first?.question == "Which industries show earnings gains?"
+                  && history.entries.first?.exchanges.count == 2, "history keeps the questions, with no highlight")
+
+            let other = PanelModel()
+            let otherSession = NoteSession(service: service, model: other)
+            other.load(question: Capture(text: "", anchor: .zero, appName: nil, bundleID: nil, processID: nil, method: .accessibility))
+            otherSession.startQuestion()
+            check(other.document == .none("No document found. Claude will answer without one."),
+                  "with no app in front, it says there's no document", "\(other.document)")
+            otherSession.ask("What is a border-pair design?")
+            await settle(other)
+            check(other.exchanges.count == 1 && other.exchanges[0].state == .declined && other.canAsk,
+                  "a declined first question leaves the box open")
+            otherSession.ask("What is a border-pair design, briefly?")
+            await settle(other)
+            check(other.exchanges.count == 1 && other.exchanges[0].answer == "Second try.", "asking again replaces it")
+            check(provider.requests.last?.turns.count == 2, "in a fresh conversation")
+        }
+
+        print("Moving the panel")
+        do {
+            let long = String(repeating: "The comparison holds local labor markets fixed, so the estimate reflects the wage floor itself. ", count: 10)
+            let provider = ScriptedProvider([.reply([long])])
+            let service = NoteService(settings: scratchSettings(presets), history: HistoryStore(), provider: provider,
+                                      apiKey: CachedSecret(store: InMemorySecretStore()),
+                                      checkKey: { _ in .works },
+                                      findDocument: { _ in .notFound })
+            let panel = PanelController(service: service)
+            panel.model.load(Capture(text: "We estimate the employment effect (EE).", anchor: .zero, appName: "Preview",
+                                     bundleID: "com.apple.Preview", processID: 1, method: .accessibility))
+            panel.startNote()
+            await settle(panel.model)
+            panel.placeOffscreen()
+            let size = panel.window.frame.size
+            check(!panel.model.isPinned, "the panel starts out unpinned")
+            // Window coordinates start at the bottom left. The top line is the header; the middle
+            // of a panel holding a long note is the note's text, inside the scroll view.
+            let header = CGPoint(x: 60, y: size.height - Theme.padding - 6)
+            let middle = CGPoint(x: size.width / 2, y: size.height / 2)
+            let path = (1...10).map { CGVector(dx: Double($0) * 6, dy: Double($0) * -2) }
+
+            var before = panel.dragUpdates
+            await press(panel, at: middle, moving: [])
+            check(panel.dragUpdates == before, "a click without moving isn't a drag")
+
+            before = panel.dragUpdates
+            await press(panel, at: header, moving: path)
+            check(panel.dragUpdates > before, "dragging the header moves an unpinned panel")
+
+            before = panel.dragUpdates
+            await press(panel, at: middle, moving: path)
+            let target = panel.view(at: middle).map { String(describing: type(of: $0)) } ?? "nothing"
+            check(panel.dragUpdates > before, "dragging the note's text moves it too",
+                  "(no drag updates; the press landed on \(target))")
+            panel.close()
+        }
+
         return failures
+    }
+
+    /// Presses at `start`, in window coordinates, moves by each offset in turn and lets go. The
+    /// events are posted to the app's queue, so the window hands them out as it would real ones.
+    private static func press(_ panel: PanelController, at start: CGPoint, moving offsets: [CGVector]) async {
+        let window = panel.window
+        let now = ProcessInfo.processInfo.systemUptime
+        let steps: [(NSEvent.EventType, CGVector)] = [(.leftMouseDown, .zero)]
+            + offsets.map { (.leftMouseDragged, $0) }
+            + [(.leftMouseUp, offsets.last ?? .zero)]
+        for (index, (type, offset)) in steps.enumerated() {
+            guard let event = NSEvent.mouseEvent(
+                with: type, location: CGPoint(x: start.x + offset.dx, y: start.y + offset.dy),
+                modifierFlags: [], timestamp: now + Double(index) * 0.016,
+                windowNumber: window.windowNumber, context: nil, eventNumber: index, clickCount: 1,
+                pressure: type == .leftMouseUp ? 0 : 1) else { continue }
+            NSApp.postEvent(event, atStart: false)
+        }
+        try? await Task.sleep(for: .milliseconds(300))
     }
 
     private static func makeSession(builder: PromptBuilder, provider: ScriptedProvider,

@@ -208,15 +208,18 @@ struct HistoryNoteView: View {
             }
             .font(Theme.font(11.5))
             .foregroundStyle(.secondary)
-            HStack(alignment: .top, spacing: 9) {
-                Rectangle()
-                    .fill(Theme.highlighter)
-                    .frame(width: 2)
-                Text(entry.selection)
-                    .font(Theme.font(12.5))
-                    .foregroundStyle(.secondary)
-                    .lineSpacing(2)
-                    .fixedSize(horizontal: false, vertical: true)
+            // A question asked with nothing highlighted has no quote.
+            if !entry.selection.isEmpty {
+                HStack(alignment: .top, spacing: 9) {
+                    Rectangle()
+                        .fill(Theme.highlighter)
+                        .frame(width: 2)
+                    Text(entry.selection)
+                        .font(Theme.font(12.5))
+                        .foregroundStyle(.secondary)
+                        .lineSpacing(2)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
             ForEach(Array(entry.exchanges.enumerated()), id: \.offset) { _, exchange in
                 VStack(alignment: .leading, spacing: 5) {
@@ -254,11 +257,10 @@ struct HistoryNoteView: View {
         }
     }
 
-    /// The note and its follow-ups as plain text.
+    /// The note and its follow-ups as plain text, each answer under its question.
     private func copy() {
-        var parts = [entry.note]
-        for followUp in entry.followUps {
-            parts.append((followUp.question ?? "") + "\n" + followUp.answer)
+        let parts = entry.exchanges.map { exchange in
+            exchange.question.map { $0 + "\n" + exchange.answer } ?? exchange.answer
         }
         NSPasteboard.general.clearContents()
         NSPasteboard.general.setString(parts.joined(separator: "\n\n"), forType: .string)

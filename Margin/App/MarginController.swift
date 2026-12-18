@@ -62,8 +62,12 @@ final class MarginController {
             case .selection(let capture):
                 notes.settings.noteApp(bundleID: capture.bundleID, name: capture.appName)
                 panels.show(capture)
-            case .nothingSelected(let anchor):
-                panels.showMessage(.nothingSelected, near: anchor)
+            case .nothingSelected(let capture):
+                // Nothing highlighted: open the panel to ask a question instead.
+                if let bundleID = capture.bundleID {
+                    notes.settings.noteApp(bundleID: bundleID, name: capture.appName)
+                }
+                panels.showQuestion(capture)
             }
         }
     }

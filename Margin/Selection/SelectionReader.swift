@@ -22,7 +22,9 @@ struct Capture {
 
 enum CaptureResult {
     case selection(Capture)
-    case nothingSelected(anchor: CGRect)
+    /// Nothing selected. The capture has no text, only where the pointer is and which app is
+    /// in front, so a question typed instead can still use that app's document.
+    case nothingSelected(Capture)
 }
 
 /// Reads the selection in the frontmost app: Accessibility first, then a Cmd+C round trip.
@@ -34,16 +36,16 @@ final class SelectionReader {
         let app = NSWorkspace.shared.frontmostApplication
         let mouse = Self.mouseAnchor()
         guard let app, app.bundleIdentifier != Bundle.main.bundleIdentifier else {
-            return .nothingSelected(anchor: mouse)
+            return .nothingSelected(Self.nothing(at: mouse))
         }
 
         let pid = app.processIdentifier
         let ax = await Task.detached(priority: .userInitiated) { AXSelection.read(pid: pid) }.value
         let anchor = ax.bounds.map(Self.appKitRect) ?? mouse
 
-        // Never copy out of a password field.
+        // Never copy out of a password field, and don't go looking for its document either.
         if ax.isSecureField {
-            return .nothingSelected(anchor: anchor)
+            return .nothingSelected(Self.nothing(at: anchor))
         }
 
         if let text = ax.text, !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
@@ -57,7 +59,13 @@ final class SelectionReader {
             return .selection(Capture(text: text, anchor: anchor, appName: app.localizedName,
                                       bundleID: app.bundleIdentifier, processID: pid, method: .copy))
         }
-        return .nothingSelected(anchor: anchor)
+        return .nothingSelected(Capture(text: "", anchor: anchor, appName: app.localizedName,
+                                        bundleID: app.bundleIdentifier, processID: pid, method: .accessibility))
+    }
+
+    /// No selection and no app to ask about.
+    private static func nothing(at anchor: CGRect) -> Capture {
+        Capture(text: "", anchor: anchor, appName: nil, bundleID: nil, processID: nil, method: .accessibility)
     }
 
     /// A tiny rect at the mouse pointer. Right after a drag-select the pointer sits at the end of the selection.

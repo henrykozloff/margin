@@ -100,6 +100,10 @@ public struct PromptBuilder: Sendable {
     /// The system turn added once, right after the reader's first follow-up question.
     public var followUpInstruction: String { presets.system.followUp }
 
+    /// The system turn that follows the first question when nothing was highlighted.
+    /// It stands in for the follow-up rules for the rest of that conversation.
+    public var questionInstruction: String { presets.system.question }
+
     /// A follow-up question, with passages from the paper in front when the search found some.
     public func followUpMessage(question: String, passages: [String] = []) -> String {
         let passages = passages.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
