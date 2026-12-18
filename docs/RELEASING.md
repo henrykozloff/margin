@@ -134,3 +134,7 @@ free.
   file Apple rejected and why. The usual cause is a helper binary that was not signed
   with the hardened runtime.
 - **Tag already has a release**: delete the release or push a new tag.
+- **Margin isn't in the Apps view after installing**: open it once from Applications.
+  macOS doesn't trust an app copied into Applications until it has been opened, and
+  until then it lists any other copy of Margin it knows about instead, such as a build
+  under `build/`. The build scripts make macOS forget their copies for that reason.

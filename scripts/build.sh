@@ -47,4 +47,9 @@ if [ "$status" -ne 0 ] || [ ! -d "$app" ]; then
 fi
 rm -rf build/Margin.app
 ditto "$app" build/Margin.app
+# Xcode registers each build with Launch Services as trusted. A Margin just copied into
+# Applications isn't trusted until it's first opened, so until then macOS would prefer this
+# build and leave Margin out of the Apps view. build/Margin.app registers itself when opened.
+/System/Library/Frameworks/CoreServices.framework/Versions/Current/Frameworks/LaunchServices.framework/Versions/Current/Support/lsregister \
+  -u "$app" >/dev/null 2>&1 || true
 echo "Built build/Margin.app ($config)"

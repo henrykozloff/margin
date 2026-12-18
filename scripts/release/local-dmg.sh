@@ -102,5 +102,12 @@ if [ -n "${NOTARY_PROFILE:-}" ]; then
   echo "Notarized and stapled."
 fi
 
+# Xcode registers the copies it builds here with Launch Services as trusted. A Margin just
+# copied into Applications isn't trusted until it's first opened, so until then macOS would
+# prefer one of these and leave Margin out of the Apps view. Forget them.
+lsregister=/System/Library/Frameworks/CoreServices.framework/Versions/Current/Frameworks/LaunchServices.framework/Versions/Current/Support/lsregister
+find build/DerivedData-release "$out" -name Margin.app -type d -prune -print0 2>/dev/null |
+  while IFS= read -r -d '' copy; do "$lsregister" -u "$copy" >/dev/null 2>&1 || true; done || true
+
 (cd "$out" && shasum -a 256 "$(basename "$dmg")") > "$dmg.sha256"
 echo "Done: $dmg"
