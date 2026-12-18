@@ -10,7 +10,7 @@
 # stapled, using credentials saved once with `xcrun notarytool store-credentials` (see
 # docs/RELEASING.md). Without it, Gatekeeper calls the .dmg unnotarized.
 #
-# The result is build/release/Margin-<version>.dmg, with a .sha256 beside it. The screen has
+# The result is build.noindex/release/Margin-<version>.dmg, with a .sha256 beside it. The screen has
 # to be unlocked, or the keychain won't hand codesign the Developer ID key.
 
 set -euo pipefail
@@ -18,7 +18,7 @@ cd "$(dirname "$0")/../.."
 
 version="$(sed -nE 's/^ *MARKETING_VERSION: *"?([^"]*)"?.*/\1/p' project.yml | head -1)"
 build="$(sed -nE 's/^ *CURRENT_PROJECT_VERSION: *"?([^"]*)"?.*/\1/p' project.yml | head -1)"
-out=build/release
+out=build.noindex/release
 rm -rf "$out"
 mkdir -p "$out"
 
@@ -36,7 +36,7 @@ if ! xcodebuild archive \
     -configuration Release \
     -destination "generic/platform=macOS" \
     -archivePath "$out/Margin.xcarchive" \
-    -derivedDataPath build/DerivedData-release \
+    -derivedDataPath build.noindex/DerivedData-release \
     -skipMacroValidation \
     -skipPackagePluginValidation \
     MARKETING_VERSION="$version" \
@@ -106,7 +106,7 @@ fi
 # copied into Applications isn't trusted until it's first opened, so until then macOS would
 # prefer one of these and leave Margin out of the Apps view. Forget them.
 lsregister=/System/Library/Frameworks/CoreServices.framework/Versions/Current/Frameworks/LaunchServices.framework/Versions/Current/Support/lsregister
-find build/DerivedData-release "$out" -name Margin.app -type d -prune -print0 2>/dev/null |
+find build.noindex/DerivedData-release "$out" -name Margin.app -type d -prune -print0 2>/dev/null |
   while IFS= read -r -d '' copy; do "$lsregister" -u "$copy" >/dev/null 2>&1 || true; done || true
 
 (cd "$out" && shasum -a 256 "$(basename "$dmg")") > "$dmg.sha256"

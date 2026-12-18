@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Builds Margin.app into build/Margin.app.
+# Builds Margin.app into build.noindex/Margin.app. Spotlight skips folders whose names end in
+# .noindex, so builds don't turn up as extra copies of Margin in Spotlight or the Apps view.
 #
 #   scripts/build.sh            Debug build
 #   scripts/build.sh Release    Release build
@@ -15,6 +16,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
+out=build.noindex
 config="${1:-Debug}"
 extra=()
 if [ "${CODE_SIGNING_ALLOWED:-YES}" = "NO" ]; then
@@ -27,29 +29,29 @@ if command -v xcodegen >/dev/null && [ project.yml -nt Margin.xcodeproj/project.
   xcodegen generate --quiet
 fi
 
-mkdir -p build
+mkdir -p "$out"
 status=0
 xcodebuild \
   -project Margin.xcodeproj \
   -scheme Margin \
   -configuration "$config" \
-  -derivedDataPath build/DerivedData \
+  -derivedDataPath "$out/DerivedData" \
   -skipMacroValidation \
   -skipPackagePluginValidation \
   ${extra[@]+"${extra[@]}"} \
-  build > build/xcodebuild.log 2>&1 || status=$?
-grep -E "error|warning: .*Margin/|BUILD (SUCCEEDED|FAILED)" build/xcodebuild.log || true
+  build > "$out/xcodebuild.log" 2>&1 || status=$?
+grep -E "error|warning: .*Margin/|BUILD (SUCCEEDED|FAILED)" "$out/xcodebuild.log" || true
 
-app="build/DerivedData/Build/Products/$config/Margin.app"
+app="$out/DerivedData/Build/Products/$config/Margin.app"
 if [ "$status" -ne 0 ] || [ ! -d "$app" ]; then
-  echo "Build failed. The full log is in build/xcodebuild.log." >&2
+  echo "Build failed. The full log is in $out/xcodebuild.log." >&2
   exit 1
 fi
-rm -rf build/Margin.app
-ditto "$app" build/Margin.app
+rm -rf "$out/Margin.app"
+ditto "$app" "$out/Margin.app"
 # Xcode registers each build with Launch Services as trusted. A Margin just copied into
 # Applications isn't trusted until it's first opened, so until then macOS would prefer this
-# build and leave Margin out of the Apps view. build/Margin.app registers itself when opened.
+# build and leave Margin out of the Apps view. $out/Margin.app registers itself when opened.
 /System/Library/Frameworks/CoreServices.framework/Versions/Current/Frameworks/LaunchServices.framework/Versions/Current/Support/lsregister \
   -u "$app" >/dev/null 2>&1 || true
-echo "Built build/Margin.app ($config)"
+echo "Built $out/Margin.app ($config)"

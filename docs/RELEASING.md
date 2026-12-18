@@ -93,7 +93,7 @@ Then build, notarize, staple and publish:
 
 ```sh
 NOTARY_PROFILE=margin-notary scripts/release/local-dmg.sh
-gh release create v0.1.0 build/release/Margin-0.1.0.dmg build/release/Margin-0.1.0.dmg.sha256 \
+gh release create v0.1.0 build.noindex/release/Margin-0.1.0.dmg build.noindex/release/Margin-0.1.0.dmg.sha256 \
   --title "Margin v0.1.0" --generate-notes
 ```
 
@@ -108,7 +108,7 @@ beside a shortcut to Applications, on the page in `Branding/dmg`. It uses
 [dmgbuild](https://github.com/dmgbuild/dmgbuild), which writes the window's settings
 into the .dmg itself instead of scripting Finder, so it needs no permissions and runs
 the same on the GitHub runner. The first run installs it into
-`build/tools/dmgbuild-venv`, pinned by hash in `scripts/release/dmg-requirements.txt`,
+`build.noindex/tools/dmgbuild-venv`, pinned by hash in `scripts/release/dmg-requirements.txt`,
 which needs Python 3.11 or later.
 
 To change the page, edit `scripts/release/dmg-background.swift` and run
@@ -136,5 +136,7 @@ free.
 - **Tag already has a release**: delete the release or push a new tag.
 - **Margin isn't in the Apps view after installing**: open it once from Applications.
   macOS doesn't trust an app copied into Applications until it has been opened, and
-  until then it lists any other copy of Margin it knows about instead, such as a build
-  under `build/`. The build scripts make macOS forget their copies for that reason.
+  until then it lists any other copy of Margin it knows about instead.
+- **More than one Margin in Spotlight**: Spotlight lists every copy of the app it finds.
+  The scripts build into `build.noindex`, which Spotlight skips, and make Launch
+  Services forget their copies, so only the one in Applications shows up.

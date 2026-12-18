@@ -7,7 +7,7 @@
 #
 # dmgbuild lays out the window by writing the .DS_Store itself instead of scripting Finder,
 # so this works the same on a Mac and on the GitHub runner, with no permission prompts. It's
-# installed on first use into build/tools/dmgbuild-venv, pinned by hash in
+# installed on first use into build.noindex/tools/dmgbuild-venv, pinned by hash in
 # dmg-requirements.txt. Signing and notarizing the .dmg happen afterwards (see local-dmg.sh
 # and .github/workflows/release.yml).
 
@@ -25,7 +25,7 @@ if [ ! -d "$app" ]; then
 fi
 app="$(cd "$(dirname "$app")" && pwd)/$(basename "$app")"
 
-venv="$root/build/tools/dmgbuild-venv"
+venv="$root/build.noindex/tools/dmgbuild-venv"
 if ! cmp -s "$here/dmg-requirements.txt" "$venv/requirements.txt"; then
   rm -rf "$venv"
   python3 -m venv "$venv"

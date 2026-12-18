@@ -63,7 +63,7 @@ The provider sits behind the `LLMProvider` protocol in MarginKit, so a local Oll
 You need Xcode 26 or later. The Xcode project is generated from `project.yml` by [XcodeGen](https://github.com/yonaskolb/XcodeGen) (`brew install xcodegen`). Run `xcodegen generate` after changing `project.yml`. `Margin.xcodeproj` is committed too, so Xcode and the release workflow can use it as is.
 
 ```sh
-scripts/build.sh            # Debug build into build/Margin.app
+scripts/build.sh            # Debug build into build.noindex/Margin.app
 scripts/build.sh Release
 ```
 
@@ -83,15 +83,15 @@ The Anthropic client is tested against a fake server inside the test process (`S
 Debug builds can also draw the panel's states to PNG files, which is handy for checking the look without clicking through the app:
 
 ```sh
-build/Margin.app/Contents/MacOS/Margin --render-previews /tmp/margin-previews
-build/Margin.app/Contents/MacOS/Margin --render-settings /tmp/margin-settings.png
-build/Margin.app/Contents/MacOS/Margin --render-history /tmp/margin-history.png dark
+build.noindex/Margin.app/Contents/MacOS/Margin --render-previews /tmp/margin-previews
+build.noindex/Margin.app/Contents/MacOS/Margin --render-settings /tmp/margin-settings.png
+build.noindex/Margin.app/Contents/MacOS/Margin --render-history /tmp/margin-history.png dark
 ```
 
 And they can run the panel's note and follow-up flow against a scripted model, with the real presets, to check the app side end to end without an API key:
 
 ```sh
-build/Margin.app/Contents/MacOS/Margin --self-test
+build.noindex/Margin.app/Contents/MacOS/Margin --self-test
 ```
 
 ## Layout
