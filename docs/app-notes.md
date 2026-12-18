@@ -4,7 +4,7 @@ How Margin gets the selected text, where to put the panel, and which document is
 
 Status: written from Apple, Electron and Chromium docs, forum reports, and known behavior. Items marked **verify** have not been tested on a real machine yet. Please update this file as milestones 1 and 4 confirm or correct things.
 
-Implemented in milestone 4 (`Margin/Documents/DocumentLocator.swift`), in this order: `AXDocument` on the focused window; `AXURL` on the web area (from the focused element up, else the first one in the window); for web pages that aren't PDFs, the page's whole text through `AXStartTextMarker`/`AXEndTextMarker` and `AXStringForTextMarkerRange` (**verify** in Safari and Chrome); AppleScript through `osascript` with a 3 second limit for Preview, Acrobat Pro, Safari and Chromium browsers; then the window title, matched against `~/Zotero/storage` for Zotero and looked up with Spotlight (`mdfind`) for anything else that names a `.pdf`. None of this has been run against the real apps yet.
+Implemented in milestone 4 (`Margin/Documents/DocumentLocator.swift`), in this order: `AXDocument` on the focused window; `AXURL` on the web area (from the focused element up, else the first one in the window); for web pages that aren't PDFs, the page's whole text through `AXStartTextMarker`/`AXEndTextMarker` and `AXStringForTextMarkerRange` (**verify** in Safari and Chrome); a window title that is nothing but a web address (Safari's PDF viewer); AppleScript through `osascript` with a 3 second limit for Preview, Acrobat Pro, Safari and Chromium browsers; then the window title, matched against `~/Zotero/storage` for Zotero and looked up with Spotlight (`mdfind`) for anything else that names a `.pdf`. None of this has been run against the real apps yet.
 
 ## Summary
 
@@ -15,6 +15,7 @@ Implemented in milestone 4 (`Margin/Documents/DocumentLocator.swift`), in this o
 | Chrome (web pages) | `com.google.Chrome` | Works after enabling AX | Text markers | `AXURL` on the web area | First hotkey press only |
 | Chrome (PDF viewer) | same | Usually missing | Usually missing | `AXURL` or AppleScript | Always |
 | Safari | `com.apple.Safari` | Works | Text markers | `AXURL` on the web area | Rarely |
+| Safari (PDF viewer) | same | Missing | Missing | Window title is the address | Always |
 | Zotero 7 | `org.zotero.zotero` | Unreliable | Unreliable | Window title plus Zotero lookup | Almost always |
 
 Practical rule: try Accessibility, and if the text is empty, do the Cmd+C fallback. For position, try AX bounds, and if that fails use the mouse location (the user just finished dragging, so the pointer is almost always at the end of the selection).
@@ -117,6 +118,7 @@ Things that bite:
 - Save every pasteboard item with all its types, not just the string, or you will wipe the user's copied image or file.
 - Clipboard managers may record the temporary copy. We cannot mark another app's copy as transient, so restore as soon as the text is read.
 - If `changeCount` never changes, there was no selection. Show "Nothing selected" rather than old clipboard text.
+- macOS refuses synthetic key presses from a process whose app was replaced on disk while it ran (checked Dec 18, 2026 on macOS 26). The window server logs "Sender is prohibited from synthesizing events" and the copy never happens, so it looks like nothing was selected. Quit Margin and open it again after replacing it.
 
 ```swift
 func copyFallback() async -> String? {
@@ -231,7 +233,7 @@ Built in PDF viewer:
 - WebKit enables accessibility for any trusted client, no extra flag needed.
 - Selection and bounds: text marker attributes. `AXSelectedText` on the focused element also works in most pages.
 - Document: `AXURL` on the `AXWebArea`. AppleScript fallback: `tell application "Safari" to get URL of front document`.
-- Safari shows PDFs with PDFKit, so AX selection inside a PDF behaves more like Preview. The web area URL is the PDF URL. **Verify** that `AXURL` is still present when viewing a PDF.
+- PDFs (checked Dec 18, 2026, Safari on macOS 26): Safari shows a PDF in its own viewer, an `AXGroup` with subrole `AXPDFPluginSubrole` holding one `AXPage` per page. There is no `AXWebArea`, no `AXURL` anywhere and no `AXDocument` on the window, and Safari doesn't report a focused element while it is in the background. The `AXPage` elements list `AXSelectedText`, but it came back empty in every check (no PDF selection to test against yet), so the selection comes from Cmd+C. The window title is the PDF's address when the PDF has no title of its own, as on arXiv, and Margin takes the document from it. Otherwise it falls back to AppleScript.
 - Same paywall and `%PDF` check as Chrome.
 
 ### Zotero 7
@@ -274,6 +276,14 @@ func capture() async -> Capture? {
     return Capture(text: text, anchor: anchor, document: doc)
 }
 ```
+
+## Checking an app
+
+Debug builds can print what an app exposes, using Margin's own Accessibility access. Open them with `open -n -g` so Margin's grant applies; each writes its file and quits.
+
+- `open -n -g build.noindex/Margin.app --args --dump-ax <pid> <file>`: the focused element and the elements above it, then the window's tree, with any selection found.
+- `open -n -g build.noindex/Margin.app --args --locate <pid> <file>`: the document Margin finds through Accessibility, without AppleScript.
+- `open -n -g build.noindex/Margin.app --args --post-test <file>`: moves the pointer to where it already is, to see whether macOS lets Margin synthesize events (look for "prohibited from synthesizing" in `log show --last 1m --predicate 'process == "WindowServer"'`).
 
 ## Sources
 

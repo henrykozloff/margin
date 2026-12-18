@@ -182,6 +182,16 @@ struct DocumentLinkTests {
         #expect(DocumentLink.looksLikePDF(URL(string: "https://arxiv.org/abs/2301.01234")!))
         #expect(!DocumentLink.looksLikePDF(URL(string: "https://example.org/article")!))
     }
+
+    @Test func readsAnAddressThatIsTheWholeWindowTitle() {
+        #expect(DocumentLink.webAddress(inTitle: "https://arxiv.org/pdf/1409.3215")?.absoluteString == "https://arxiv.org/pdf/1409.3215")
+        #expect(DocumentLink.webAddress(inTitle: " http://example.org/a.pdf\n")?.absoluteString == "http://example.org/a.pdf")
+        #expect(DocumentLink.webAddress(inTitle: "Sequence to Sequence Learning with Neural Networks") == nil)
+        #expect(DocumentLink.webAddress(inTitle: "paper.pdf") == nil)
+        #expect(DocumentLink.webAddress(inTitle: "https://example.org/a.pdf - Google Chrome") == nil)
+        #expect(DocumentLink.webAddress(inTitle: "file:///Users/me/a.pdf") == nil)
+        #expect(DocumentLink.webAddress(inTitle: "https://") == nil)
+    }
 }
 
 struct PaperTitleTests {

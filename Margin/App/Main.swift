@@ -10,6 +10,7 @@ enum Main {
         if SelfTest.runIfRequested() { return }
         if PreviewRenderer.renderSettingsIfRequested() { return }
         if PreviewRenderer.renderHistoryIfRequested() { return }
+        if AXDump.runIfRequested() { return }
         #endif
 
         let app = NSApplication.shared

@@ -104,6 +104,16 @@ public enum DocumentLink {
     public static func looksLikePDF(_ url: URL) -> Bool {
         url.pathExtension.lowercased() == "pdf" || pdfURL(for: url) != url.withoutFragment
     }
+
+    /// The web address a window title consists of, if it is nothing else. Safari titles the window
+    /// of a PDF with the PDF's address when the PDF has no title of its own, as arXiv's don't.
+    public static func webAddress(inTitle title: String) -> URL? {
+        let trimmed = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.contains(where: \.isWhitespace), let url = URL(string: trimmed),
+              let scheme = url.scheme?.lowercased(), scheme == "http" || scheme == "https",
+              let host = url.host(), !host.isEmpty else { return nil }
+        return url
+    }
 }
 
 extension URL {

@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		0D094219D8EF7E801BE4D3A6 /* AXDump.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD2D817E0D2B6E49158DA39A /* AXDump.swift */; };
 		17278011B6EF2496238F3A1E /* DocumentLocator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 89405AB3FA3F3D377563E82C /* DocumentLocator.swift */; };
 		1F9A3EC75A5C0977A0D26666 /* Main.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE393E925FCB35E1B2283B44 /* Main.swift */; };
 		27B134E43F31C7474EE4D978 /* MarginController.swift in Sources */ = {isa = PBXBuildFile; fileRef = D6AB631FE8B6284C7394411C /* MarginController.swift */; };
@@ -71,6 +72,7 @@
 		CE7FC77F276D09B54332C62F /* AccessibilityNudger.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccessibilityNudger.swift; sourceTree = "<group>"; };
 		D6AA47E60FDABAFBBC7EF675 /* NoteService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoteService.swift; sourceTree = "<group>"; };
 		D6AB631FE8B6284C7394411C /* MarginController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarginController.swift; sourceTree = "<group>"; };
+		DD2D817E0D2B6E49158DA39A /* AXDump.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AXDump.swift; sourceTree = "<group>"; };
 		DE393E925FCB35E1B2283B44 /* Main.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Main.swift; sourceTree = "<group>"; };
 		E45716F2B357DA58DB08D1D7 /* NoteSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoteSession.swift; sourceTree = "<group>"; };
 		ED74A852D9AE4A116505AB23 /* PanelModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PanelModel.swift; sourceTree = "<group>"; };
@@ -132,6 +134,7 @@
 			isa = PBXGroup;
 			children = (
 				31D89C478B7C7797AAC0C7F7 /* Accessibility.swift */,
+				DD2D817E0D2B6E49158DA39A /* AXDump.swift */,
 				AA4FFD5A6CCBEE67ACD1E4AB /* PreviewRenderer.swift */,
 				4D8FDC44BAF46D603385E2BB /* SelfTest.swift */,
 				486837B87F9979D8592D3818 /* Theme.swift */,
@@ -321,6 +324,7 @@
 			files = (
 				7C020DFB375C2ACA1F648880 /* APIKeyWindow.swift in Sources */,
 				71BCA0D0D9D1D6A0CE5671F5 /* AX.swift in Sources */,
+				0D094219D8EF7E801BE4D3A6 /* AXDump.swift in Sources */,
 				D9304436DFCD89B40A2AA572 /* Accessibility.swift in Sources */,
 				74A4EE367AB5F977E08EF84F /* AccessibilityNudger.swift in Sources */,
 				88D36350E33F73C478C07ABF /* AppDelegate.swift in Sources */,

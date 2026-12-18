@@ -38,6 +38,13 @@ struct DocumentLocator: Sendable {
         return nil
     }
 
+    #if DEBUG
+    /// The Accessibility half of `locate`, without the AppleScript and window title lookups after it.
+    static func locateWithoutScripting(pid: pid_t) -> DocumentSource? {
+        locateWithAccessibility(pid: pid).source
+    }
+    #endif
+
     // MARK: Accessibility
 
     private struct AXFindings {
@@ -63,6 +70,12 @@ struct DocumentLocator: Sendable {
             let pageTitle = AX.string(webArea, kAXTitleAttribute) ?? AX.string(webArea, kAXDescriptionAttribute) ?? title
             let text = DocumentLink.looksLikePDF(url) ? nil : pageText(of: webArea)
             return AXFindings(source: .web(url, title: pageTitle, pageText: text), windowTitle: title)
+        }
+
+        // Safari shows a PDF in a viewer of its own, with no web area to ask for its address, but it
+        // then titles the window with that address when the PDF has no title of its own.
+        if let title, let url = DocumentLink.webAddress(inTitle: title) {
+            return AXFindings(source: .web(url, title: nil, pageText: nil), windowTitle: title)
         }
         return AXFindings(source: nil, windowTitle: title)
     }
