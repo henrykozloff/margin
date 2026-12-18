@@ -13,6 +13,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var historyWindow: HistoryWindowController?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        let openedByReader = !launchedAtLogin
         SingleCopy.takeOver()
         installEditMenu()
         settings = SettingsStore(presets: NoteService.bundledPresets())
@@ -26,10 +27,32 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         controller.showWelcome = { [weak self] in self?.showWelcome() }
         controller.showAPIKey = { [weak self] in self?.showAPIKey() }
 
-        let hasSeenWelcome = UserDefaults.standard.bool(forKey: DefaultsKey.hasSeenWelcome)
-        if !hasSeenWelcome || !Accessibility.isTrusted {
+        if needsWelcome {
             showWelcome()
+        } else if openedByReader {
+            // Margin lives in the menu bar, where its icon can sit hidden behind the notch when
+            // the bar is full, so opening it from Finder, Spotlight or Apps shows the settings
+            // as a sign that it's running.
+            showSettings()
         }
+    }
+
+    /// Opening Margin again while it's running, from Finder, Spotlight or Apps.
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        if needsWelcome { showWelcome() } else { showSettings() }
+        return false
+    }
+
+    private var needsWelcome: Bool {
+        !UserDefaults.standard.bool(forKey: DefaultsKey.hasSeenWelcome) || !Accessibility.isTrusted
+    }
+
+    /// True when macOS opened Margin at login, rather than the reader opening it.
+    private var launchedAtLogin: Bool {
+        guard let event = NSAppleEventManager.shared().currentAppleEvent,
+              event.eventID == AEEventID(kAEOpenApplication) else { return false }
+        return event.paramDescriptor(forKeyword: AEKeyword(keyAEPropData))?.enumCodeValue
+            == OSType(keyAELaunchedAsLogInItem)
     }
 
     /// The first run screen, which explains the app and asks for Accessibility access.

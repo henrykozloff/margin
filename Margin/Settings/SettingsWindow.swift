@@ -69,6 +69,7 @@ struct SettingsView: View {
 
     private var general: some View {
         Section {
+            Text("Highlight text in any app and press \(shortcutText).")
             Toggle("Open Margin at login", isOn: Binding(
                 get: { opensAtLogin },
                 set: { on in
@@ -86,9 +87,17 @@ struct SettingsView: View {
                 Text(loginProblem)
                     .foregroundStyle(.secondary)
             }
+            // The menu bar icon can be hidden behind the notch, so quitting can't depend on it.
+            LabeledContent("Margin runs in the menu bar") {
+                Button("Quit Margin") { NSApp.terminate(nil) }
+            }
         } header: {
             Text("Margin")
         }
+    }
+
+    private var shortcutText: String {
+        KeyboardShortcuts.getShortcut(for: .explainSelection)?.description ?? "the Explain Selection shortcut"
     }
 
     // MARK: Notes
