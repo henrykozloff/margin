@@ -101,6 +101,20 @@ Without `NOTARY_PROFILE` the script stops after signing the .dmg, which is a qui
 way to check the build. The version comes from `MARKETING_VERSION` in `project.yml`;
 bump it there before the next release.
 
+## The .dmg window
+
+`scripts/release/make-dmg.sh` lays out the window that opens with the .dmg: Margin
+beside a shortcut to Applications, on the page in `Branding/dmg`. It uses
+[dmgbuild](https://github.com/dmgbuild/dmgbuild), which writes the window's settings
+into the .dmg itself instead of scripting Finder, so it needs no permissions and runs
+the same on the GitHub runner. The first run installs it into
+`build/tools/dmgbuild-venv`, pinned by hash in `scripts/release/dmg-requirements.txt`,
+which needs Python 3.11 or later.
+
+To change the page, edit `scripts/release/dmg-background.swift` and run
+`swift scripts/release/dmg-background.swift Branding/dmg` from the top of the repo. The
+icon spots and window size in `scripts/release/dmg-settings.py` have to match it.
+
 ## Cost
 
 The repo is private, so the macOS runner uses your included GitHub Actions

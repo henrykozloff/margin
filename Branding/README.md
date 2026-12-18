@@ -8,6 +8,7 @@ A page with one highlighted line and a yellow note stuck in its margin. That is 
 - `menubar-icon.svg` is the 18pt menu bar icon. It is black only so macOS can tint it.
 - `AppIcon.appiconset` holds every macOS app icon size. Drop it into `Assets.xcassets`.
 - `MenuBarIcon.imageset` is the menu bar icon, already marked as a template image. Drop it into `Assets.xcassets` too.
+- `dmg/` is the page behind the window that opens with the .dmg, at 1x and 2x. `scripts/release/dmg-background.swift` draws it.
 - `alternates/` holds earlier directions that were not picked.
 
 ## Using the menu bar icon
