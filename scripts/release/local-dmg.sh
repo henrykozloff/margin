@@ -17,6 +17,7 @@ set -euo pipefail
 cd "$(dirname "$0")/../.."
 
 version="$(sed -nE 's/^ *MARKETING_VERSION: *"?([^"]*)"?.*/\1/p' project.yml | head -1)"
+build="$(sed -nE 's/^ *CURRENT_PROJECT_VERSION: *"?([^"]*)"?.*/\1/p' project.yml | head -1)"
 out=build/release
 rm -rf "$out"
 mkdir -p "$out"
@@ -39,7 +40,7 @@ if ! xcodebuild archive \
     -skipMacroValidation \
     -skipPackagePluginValidation \
     MARKETING_VERSION="$version" \
-    CURRENT_PROJECT_VERSION=1 \
+    CURRENT_PROJECT_VERSION="${build:-1}" \
     CODE_SIGN_STYLE=Manual \
     CODE_SIGN_IDENTITY="$identity" \
     DEVELOPMENT_TEAM="$team" \
